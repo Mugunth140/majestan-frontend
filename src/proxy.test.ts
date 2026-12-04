@@ -49,7 +49,12 @@ describe("inventory rendering routes", () => {
     ["/custom-project-name", "/detail-render/custom-project-name"],
     ["/custom-project-name/photos", "/detail-section/custom-project-name/photos"],
     ["/emerald-pa0006/floor-plans", "/detail-section/emerald-pa0006/floor-plans"],
-    ["/apartments-for-sale-in-coimbatore", null],
+    // Listing pages: cached without a query string, per request with one.
+    ["/apartments-for-sale-in-coimbatore", "/listing-render/apartments-for-sale-in-coimbatore"],
+    ["/2-bhk-apartments-for-rent-in-peelamedu-coimbatore", "/listing-render/2-bhk-apartments-for-rent-in-peelamedu-coimbatore"],
+    ["/apartments-for-sale-in-coimbatore?page=2", null],
+    ["/apartments-for-sale-in-coimbatore?bedrooms=3", null],
+    ["/about-us", null],
   ])("preserves custom inventory and listing routing for %s", async (path, destination) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ inventory_paths: ["/custom-project-name"], redirects: [], paths: [] }))));
     const response = await proxy(new NextRequest(`https://example.com${path}`));

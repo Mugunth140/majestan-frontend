@@ -2,7 +2,7 @@
 import { SeoH1 } from '@/components/seo/core-heading';
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef, useSyncExternalStore } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -258,18 +258,63 @@ function DefaultRightRail() {
 
 // ─── shell ──────────────────────────────────────────────────────────────────
 
-export function ListingShell<TFilters extends Record<string, string>, TItem>({
-  adapter,
-  initialFilters,
-  initialData,
-}: {
+type ListingShellProps<TFilters extends Record<string, string>, TItem> = {
   adapter: ListingAdapter<TFilters, TItem>;
   initialFilters: TFilters;
   initialData?: ListingPageData<TItem> | null;
-}) {
-  const router = useRouter();
+};
+
+export function ListingShell<TFilters extends Record<string, string>, TItem>(
+  props: ListingShellProps<TFilters, TItem>,
+) {
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  return <ListingShellBody {...props} searchParams={searchParams} pathname={pathname} />;
+}
+
+const noSubscription = () => () => {};
+
+/** Reports the live query string once mounted; see CachedListingShell. */
+function SearchParamsReporter({ onChange }: { onChange: (query: string) => void }) {
+  const query = useSearchParams().toString();
+  useEffect(() => onChange(query), [query, onChange]);
+  return null;
+}
+
+/**
+ * ListingShell for listing pages served from the ISR cache, which only ever
+ * serves URLs without a query string. Calling useSearchParams in a cached
+ * render turns everything up to the Suspense boundary into client-side
+ * rendering, so the cached HTML would hold a skeleton instead of listings.
+ * This renders from the empty query and the public path instead, and starts
+ * following the live query only after hydration.
+ */
+export function CachedListingShell<TFilters extends Record<string, string>, TItem>({
+  publicPath,
+  ...props
+}: ListingShellProps<TFilters, TItem> & { publicPath: string }) {
+  const [query, setQuery] = useState("");
+  const hydrated = useSyncExternalStore(noSubscription, () => true, () => false);
+  const searchParams = useMemo(() => new URLSearchParams(query), [query]);
+  return (
+    <>
+      {hydrated && <SearchParamsReporter onChange={setQuery} />}
+      <ListingShellBody {...props} searchParams={searchParams} pathname={publicPath} />
+    </>
+  );
+}
+
+function ListingShellBody<TFilters extends Record<string, string>, TItem>({
+  adapter,
+  initialFilters,
+  initialData,
+  searchParams,
+  pathname,
+}: ListingShellProps<TFilters, TItem> & {
+  searchParams: URLSearchParams;
+  pathname: string;
+}) {
+  const router = useRouter();
 
   const queryClient = useQueryClient();
   const [showDrawer, setShowDrawer] = useState(false);

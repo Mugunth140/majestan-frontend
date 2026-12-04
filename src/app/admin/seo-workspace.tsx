@@ -1037,6 +1037,8 @@ function Editor({
                   "addressCountry",
                   "latitude",
                   "longitude",
+                  "email",
+                  "openingHours",
                 ].map((key) => (
                   <label className="seo-field" key={key}>
                     {key}
@@ -1051,6 +1053,26 @@ function Editor({
                     />
                   </label>
                 ))}
+                <label className="seo-field">
+                  Profiles (sameAs)
+                  <TextArea
+                    rows={4}
+                    value={(form.settings?.organization?.sameAs || []).join("\n")}
+                    onChange={(e) =>
+                      setting("organization", {
+                        ...form.settings?.organization,
+                        // Kept as typed so Enter can start a new line; the
+                        // API ignores blank lines.
+                        sameAs: e.target.value.split("\n"),
+                      })
+                    }
+                  />
+                  <small>
+                    One https:// link per line: Google Business Profile, Facebook, Instagram,
+                    YouTube. Empty uses the footer links. openingHours uses schema.org form,
+                    e.g. Mo-Sa 09:00-18:00.
+                  </small>
+                </label>
               </section>
             </>
           )}

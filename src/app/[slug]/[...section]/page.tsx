@@ -36,7 +36,7 @@ import { OV_ROOT } from "@/components/site/project/overview/overview-ui";
 import { getProjectBySlugUrl, ProjectApiError } from "@/lib/api/projects";
 import type { ProjectDetail } from "@/lib/api/projects";
 import { getFloorPlanLabel } from "@/lib/property-sections";
-import { amenitiesPageLabel, hasFurnishing } from "@/lib/project-overview";
+import { amenitiesPageLabel, getVisibleProjectSections, hasFurnishing } from "@/lib/project-overview";
 import {
   getPropertyBySeoSlug,
   type SeoProperty,
@@ -45,7 +45,7 @@ import { buildFaqPageJsonLd } from "@/lib/faq-page-jsonld";
 import { resolveViewForPath } from "@/lib/site/route-resolver";
 import { PROPERTY_TYPES, decodeRouteSegment } from "@/lib/seo-urls";
 import { propertySectionBreadcrumbItems } from "@/lib/property-breadcrumbs";
-import { workspaceAmenitySuffix } from "@/lib/property-sections";
+import { getVisibleSingleSections, workspaceAmenitySuffix } from "@/lib/property-sections";
 import {
   getSeo,
   jsonLd,
@@ -635,6 +635,11 @@ export default async function PropertySectionPage({
           `/${property.canonicalSlug}/${sectionKey}`,
       );
     }
+    // An empty tab is not linked anywhere; send old links to the listing.
+    const visibleSections: string[] = getVisibleSingleSections(property);
+    if (!visibleSections.includes(sectionKey)) {
+      permanentRedirect(`/${property.canonicalSlug}`);
+    }
 
     const rootSeo = await getEffectiveRootSeo(slug);
     const childSeo = getSectionSeo(rootSeo, sectionKey);
@@ -702,6 +707,8 @@ export default async function PropertySectionPage({
         <PropertyNavigation
           slug={property.canonicalSlug}
           activeSection={sectionKey}
+          sections={visibleSections}
+          propertyType={property.propertyType}
         />
         <div className="bg-[#f4f6f9]! min-h-screen! font-manrope-page">
           <main className={`${PAGE_CONTAINER} pt-5! pb-24!`}>
@@ -775,7 +782,9 @@ export default async function PropertySectionPage({
     if (!PROJECT_SECTION_META[sectionKey] || section.length !== 1) {
       notFound();
     }
-    if (sectionKey === "overview") {
+    const visibleSections = getVisibleProjectSections(project);
+    // Overview lives on the root URL; an empty tab is not linked anywhere.
+    if (sectionKey === "overview" || !visibleSections.includes(sectionKey)) {
       permanentRedirect(`/${project.canonicalSlug}`);
     }
     const titlePrefix = projectSectionTitlePrefix(
@@ -848,6 +857,7 @@ export default async function PropertySectionPage({
           slug={project.canonicalSlug}
           activeSection={sectionKey}
           projectType={project.projectType}
+          sections={visibleSections}
         />
         <div
           className={`${OV_ROOT} min-h-screen! bg-[#f4f6f9]! font-manrope-page`}

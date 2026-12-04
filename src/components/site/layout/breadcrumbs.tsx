@@ -8,7 +8,10 @@ export type BreadcrumbItem = {
 
 export type BreadcrumbsProps = {
   items: BreadcrumbItem[];
-  /** When true, renders a JSON-LD BreadcrumbList script tag for SEO */
+  /**
+   * When true, renders the page's one BreadcrumbList (JSON-LD). Pages that
+   * describe their trail elsewhere (WebPage.breadcrumb) pass false.
+   */
   jsonLd?: boolean;
 };
 
@@ -47,46 +50,27 @@ export function Breadcrumbs({ items, jsonLd = true }: BreadcrumbsProps) {
         className="font-manrope flex items-center text-[11px]! text-gray-500 overflow-x-auto whitespace-nowrap hide-scrollbar py-1!"
         aria-label="Breadcrumb"
       >
-        <ol
-          className="flex items-center gap-0.5 min-w-0"
-          itemScope
-          itemType="https://schema.org/BreadcrumbList"
-        >
-          <li
-            className="flex items-center"
-            itemProp="itemListElement"
-            itemScope
-            itemType="https://schema.org/ListItem"
-          >
+        <ol className="flex items-center gap-0.5 min-w-0">
+          <li className="flex items-center">
             <Link
               href="/"
               className="inline-flex items-center gap-1 text-gray-400 hover:text-[#27427f] transition-colors px-1 py-0.5!"
-              itemProp="item"
             >
               <Home className="w-3.5! h-3.5!" />
-              <span className="sr-only" itemProp="name">Home</span>
+              <span className="sr-only">Home</span>
             </Link>
-            <meta itemProp="position" content="1" />
           </li>
 
           {items.map((item, index) => {
             const isLast = index === items.length - 1;
-            const position = index + 2;
 
             return (
-              <li
-                key={`${item.label}-${index}`}
-                className="flex items-center"
-                itemProp="itemListElement"
-                itemScope
-                itemType="https://schema.org/ListItem"
-              >
+              <li key={`${item.label}-${index}`} className="flex items-center">
                 <ChevronRight className="w-4! h-4! text-gray-400! mx-0.5! shrink-0!" />
                 {isLast || !item.href ? (
                   <span
                     className="text-gray-700! tracking-wide! text-base! font-normal capitalize! truncate max-w-[200px] md:max-w-[300px] px-1 py-0.5!"
                     aria-current={isLast ? "page" : undefined}
-                    itemProp="name"
                   >
                     {item.label}
                   </span>
@@ -94,12 +78,10 @@ export function Breadcrumbs({ items, jsonLd = true }: BreadcrumbsProps) {
                   <Link
                     href={item.href}
                     className="text-gray-500 hover:text-[#27427f] text-base! transition-colors truncate max-w-[150px] md:max-w-[250px] px-1 py-0.5!"
-                    itemProp="item"
                   >
-                    <span itemProp="name" className="capitalize! hover:text-[#27427f] transition-colors cursor-pointer">{item.label}</span>
+                    <span className="capitalize! hover:text-[#27427f] transition-colors cursor-pointer">{item.label}</span>
                   </Link>
                 )}
-                <meta itemProp="position" content={String(position)} />
               </li>
             );
           })}

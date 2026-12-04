@@ -79,8 +79,9 @@ export function PropertyNavigation({
    */
   mode?: "pages" | "anchors";
   /**
-   * Anchors mode only: sub-section keys to show (overview always stays).
-   * Hides nav items for sections with no data.
+   * Sub-section keys to show (overview always stays). Hides nav items for
+   * sections with no data, in both modes: an empty sub-page redirects to
+   * the overview, so linking it would only send crawlers to a redirect.
    */
   sections?: string[];
   /** DB property type — plot/farmland label the plan item Ground Plan in both modes. */
@@ -100,10 +101,11 @@ export function PropertyNavigation({
     return pathname === link.href;
   };
 
+  const visible = sections
+    ? links.filter((l) => l.section === "" || sections.includes(l.section))
+    : links;
+
   if (mode === "anchors") {
-    const visible = sections
-      ? links.filter((l) => l.section === "" || sections.includes(l.section))
-      : links;
     const labeled = visible.map((l) =>
       l.section === "floor-plan" && propertyType
         ? { ...l, label: getFloorPlanLabel(propertyType) }
@@ -119,7 +121,7 @@ export function PropertyNavigation({
           className="flex! items-center! gap-6! md:gap-8! overflow-x-auto! hide-scrollbar"
           aria-label="Property sections"
         >
-          {links.map((link) => {
+          {visible.map((link) => {
             const isActive = getIsActive(link);
 
             return (

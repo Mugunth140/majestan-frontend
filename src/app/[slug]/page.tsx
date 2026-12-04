@@ -26,6 +26,7 @@ import { Breadcrumbs } from "@/components/site/layout/breadcrumbs";
 import { getPropertyBySeoSlug } from "@/lib/api/property-by-slug";
 import { buildFaqPageJsonLd } from "@/lib/faq-page-jsonld";
 import { resolveViewForPath } from "@/lib/site/route-resolver";
+import { listingSeoOrNull, redirectOrNotFound } from "@/lib/listing-fallback";
 import {
   PROPERTY_TYPES,
   decodeRouteSegment,
@@ -39,6 +40,7 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { PropertyListingShell } from "@/components/search/PropertyListingShell";
+import { listingRenderMode } from "@/lib/listing-render-mode";
 import { ListingShellSkeleton } from "@/components/search/ListingPage";
 import type { FilterValues } from "@/components/search/PropertySearchFilters";
 import { searchProperties } from "@/lib/api";
@@ -48,6 +50,7 @@ import {
   formatINR as formatProjectINR,
 } from "@/lib/api/projects";
 import { ProjectNavigation } from "@/components/site/project/project-navigation";
+import { getVisibleProjectSections } from "@/lib/project-overview";
 import { ProjectDetailsView } from "@/components/site/project/ProjectDetailsView";
 import { projectFaqItems } from "@/components/site/project/overview/faq-items";
 import { ProjectTopActions } from "@/components/site/project/ProjectTopActions";
@@ -198,9 +201,9 @@ export async function generateMetadata({
     return seoMetadata(engineSeo);
   }
   if (parsePseoSlug(slug)) {
-    const validated = await getSeoForDetail("/" + slug);
-    if (!validated || validated.gone || validated.scope !== "listing")
-      notFound();
+    const validated = await listingSeoOrNull("/" + slug);
+    // The page redirects or 404s; redirecting here too doubles the Location header.
+    if (!validated) return { robots: { index: false, follow: true } };
     return listingMetadata(
       validated,
       listingPageNumber((await searchParams)?.page),
@@ -489,13 +492,12 @@ export default async function SlugPage({
     notFound();
   }
 
-  if (parsePseoSlug(slug) && !engineSeo) {
-    const validated = await getSeoForDetail("/" + slug);
-    if (!validated || validated.gone || validated.scope !== "listing")
-      notFound();
-  }
+  // Unknown localities and removed listings go to the nearest live listing
+  // page rather than a 404 (see lib/listing-fallback).
+  if (parsePseoSlug(slug) && !engineSeo && !(await listingSeoOrNull("/" + slug)))
+    await redirectOrNotFound(slug);
   if (engineSeo?.redirect) permanentRedirect(engineSeo.redirect);
-  if (engineSeo?.gone) notFound();
+  if (engineSeo?.gone) await redirectOrNotFound(slug);
   if (engineSeo?.scope === "listing" && engineSeo.config_key) {
     const query = await searchParams;
     return (
@@ -552,7 +554,7 @@ export default async function SlugPage({
           slug={property.canonicalSlug}
           activeSection=""
           mode={isSingle ? "anchors" : "pages"}
-          sections={isSingle ? getVisibleSingleSections(property) : undefined}
+          sections={getVisibleSingleSections(property)}
           propertyType={property.propertyType}
         />
         <div data-analytics-listing-kind="property" data-analytics-listing-id={property.id} className="bg-[#f4f6f9]! min-h-screen! font-manrope">
@@ -621,6 +623,7 @@ export default async function SlugPage({
               slug={project.canonicalSlug}
               activeSection=""
               projectType={project.projectType}
+              sections={getVisibleProjectSections(project)}
             />
             {/* No width cap on <main>: the overview's cover runs edge to edge,
                 so each block below sets its own page container instead. */}
@@ -706,7 +709,7 @@ export default async function SlugPage({
     );
   }
 
-  notFound();
+  return redirectOrNotFound(slug);
 }
 
 /**
@@ -841,6 +844,7 @@ async function PseoListingSection({
               }}
               initialFilters={pseoInitialFilters}
               initialData={initialData}
+              cachedPath={listingRenderMode().cached ? "/" + slug : undefined}
             />
           </Suspense>
         </SeoHeadingProvider>

@@ -29,10 +29,13 @@ export function ProjectNavigation({
   slug,
   activeSection = "",
   projectType,
+  sections,
 }: {
   slug: string;
   activeSection?: string;
   projectType?: string;
+  /** Sub-page ids to show (overview always stays); empty tabs redirect to the overview. */
+  sections?: string[];
 }) {
   const planLabel = projectType ? getFloorPlanLabel(projectType) : "Floor Plan";
 
@@ -40,7 +43,7 @@ export function ProjectNavigation({
     <div className="m-0! p-0! bg-white! backdrop-blur-md! sticky! top-[var(--site-header-h)]! z-40! border-b! border-gray-200/80! shadow-xs! transition-[background-color,box-shadow]! duration-300! font-manrope">
       <div className="max-w-7xl! mx-auto! px-4! sm:px-6! lg:px-8!">
         <nav className="flex! items-center! gap-6! md:gap-8! overflow-x-auto! hide-scrollbar!" aria-label="Project sections">
-          {PROJECT_SECTIONS.map((s) => {
+          {PROJECT_SECTIONS.filter((s) => s.id === "overview" || !sections || sections.includes(s.id)).map((s) => {
             const isActive = activeSection === s.id || (s.id === "overview" && activeSection === "");
             const label = s.id === "floor-plans" ? planLabel : s.label;
             const href = s.id === "overview" ? `/${slug}` : `/${slug}/${s.id}`;

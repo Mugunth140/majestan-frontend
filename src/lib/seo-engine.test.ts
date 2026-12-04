@@ -149,7 +149,7 @@ describe("structured media SEO", () => {
 });
 
 describe("listing schema follows the visible page", () => {
-  it("keeps metadata and breadcrumbs while excluding hidden FAQs and replacing old inventory results", () => {
+  it("keeps metadata while excluding hidden FAQs, backend breadcrumbs and replacing old inventory results", () => {
     const current = {
       "@type": "ItemList",
       itemListElement: [{ name: "Visible property" }],
@@ -175,7 +175,7 @@ describe("listing schema follows the visible page", () => {
       current,
     );
     expect(JSON.stringify(schema)).toContain("Apartments for sale");
-    expect(JSON.stringify(schema)).toContain("BreadcrumbList");
+    expect(JSON.stringify(schema)).not.toContain("BreadcrumbList");
     expect(JSON.stringify(schema)).toContain("Visible property");
     expect(JSON.stringify(schema)).not.toContain("FAQPage");
     expect(JSON.stringify(schema)).not.toContain("Stale result");

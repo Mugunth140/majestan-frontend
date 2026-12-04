@@ -117,10 +117,11 @@ export default async function RootLayout({
       addressRegion: "Tamil Nadu",
       addressCountry: "IN",
     },
+    // The profiles linked in the site footer (no LinkedIn page is linked there).
     sameAs: [
-      "https://www.facebook.com/majestanrealty",
+      "https://www.facebook.com/share/1Bz4FQeYEu/",
       "https://www.instagram.com/majestanrealty",
-      "https://www.linkedin.com/company/majestanrealty",
+      "https://www.youtube.com/@MajestanRealty",
     ],
   };
 

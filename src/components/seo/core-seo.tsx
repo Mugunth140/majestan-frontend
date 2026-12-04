@@ -1,4 +1,4 @@
-import { getSeo } from "@/lib/seo-engine";
+import { getSeo, isPageOwnedNode, schemaTypes } from "@/lib/seo-engine";
 import { SeoJsonLd } from "./seo-content";
 import { SeoHeadingProvider } from "./core-heading";
 export async function CoreSeoBoundary({
@@ -11,7 +11,8 @@ export async function CoreSeoBoundary({
   const seo = await getSeo(path);
   // Admin editorial copy (intro, highlights, bottom content, FAQs) is never
   // rendered on public pages; only metadata and JSON-LD ship. FAQPage schema
-  // is dropped because Google requires FAQ markup to match visible content.
+  // is dropped because Google requires FAQ markup to match visible content,
+  // and BreadcrumbList because the page's own breadcrumb writes it.
   const isListing = path === "/projects" || seo?.scope === "listing";
   const schema = seo?.json_ld;
   const nodes = Array.isArray(schema?.["@graph"])
@@ -25,12 +26,10 @@ export async function CoreSeoBoundary({
     ...seo,
     json_ld: {
       "@context": schema?.["@context"] || "https://schema.org",
-      "@graph": nodes.filter((node: Record<string, any>) => {
-        const types = Array.isArray(node["@type"])
-          ? node["@type"]
-          : [node["@type"]];
-        return !types.includes("FAQPage");
-      }),
+      "@graph": nodes.filter(
+        (node: Record<string, any>) =>
+          !schemaTypes(node).includes("FAQPage") && !isPageOwnedNode(node),
+      ),
     },
   };
   const footerContent = <SeoJsonLd seo={metadataSeo} />;

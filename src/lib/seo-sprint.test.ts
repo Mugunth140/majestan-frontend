@@ -82,7 +82,12 @@ describe("public SEO behavior", () => {
       },
       {
         off_market: true,
-        schema_overrides: { "@type": "WebPage", name: "Custom" },
+        schema_overrides: {
+          "@graph": [
+            { "@type": "WebPage", name: "Custom" },
+            { "@type": "BreadcrumbList", itemListElement: [] },
+          ],
+        },
       },
     )["@graph"];
     expect(
@@ -93,5 +98,7 @@ describe("public SEO behavior", () => {
       11,
     );
     expect(graph.some((n) => n.name === "Custom")).toBe(true);
+    // The visible breadcrumb on the page is the only BreadcrumbList.
+    expect(graph.some((n) => n["@type"] === "BreadcrumbList")).toBe(false);
   });
 });

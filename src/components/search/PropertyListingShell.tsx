@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ListingShell } from "./ListingPage";
+import { useRouter } from "next/navigation";
+import { CachedListingShell, ListingShell } from "./ListingPage";
 import { createPropertyAdapter } from "./property-listing-adapter";
 import type { FilterValues } from "./PropertySearchFilters";
 import type { PropertySearchResponse } from "@/lib/api";
@@ -35,16 +35,17 @@ export function cityChangeHref(init: AdapterInit, nextCity: string, search: stri
   return qs ? `${path}?${qs}` : path;
 }
 
-export function PropertyListingShell({ adapterInit, initialFilters, initialData }: {
+export function PropertyListingShell({ adapterInit, initialFilters, initialData, cachedPath }: {
   adapterInit: AdapterInit;
   initialFilters: FilterValues;
   initialData?: PropertySearchResponse | null;
+  /** Public path when this page is served from the ISR cache (no query string). */
+  cachedPath?: string;
 }) {
   const adapter = useMemo(() => createPropertyAdapter(adapterInit),
     [adapterInit.initialListingType, adapterInit.initialPropertyType, adapterInit.initialCity, adapterInit.initialLocality, adapterInit.initialBedrooms]);
 
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { adoptCity, isLoadingCities } = useLocationContext();
 
   // The URL decides the city on a listing page: once the city list has loaded
@@ -56,7 +57,6 @@ export function PropertyListingShell({ adapterInit, initialFilters, initialData 
 
   // A navbar pick fires "majestan-location-changed" (adoptCity does not), so
   // a stored city can never bounce a visitor off a shared link.
-  const search = searchParams.toString();
   const { initialListingType, initialPropertyType, initialCity, initialBedrooms } = adapterInit;
   useEffect(() => {
     const onCityChange = (event: Event) => {
@@ -64,13 +64,23 @@ export function PropertyListingShell({ adapterInit, initialFilters, initialData 
       const href = cityChangeHref(
         { initialListingType, initialPropertyType, initialCity, initialBedrooms },
         nextCity,
-        search,
+        // Read at pick time: this shell may be rendered from the cache.
+        window.location.search,
       );
       if (href) router.push(href);
     };
     window.addEventListener("majestan-location-changed", onCityChange);
     return () => window.removeEventListener("majestan-location-changed", onCityChange);
-  }, [router, search, initialListingType, initialPropertyType, initialCity, initialBedrooms]);
+  }, [router, initialListingType, initialPropertyType, initialCity, initialBedrooms]);
 
-  return <ListingShell adapter={adapter} initialFilters={initialFilters} initialData={initialData} />;
+  return cachedPath ? (
+    <CachedListingShell
+      adapter={adapter}
+      initialFilters={initialFilters}
+      initialData={initialData}
+      publicPath={cachedPath}
+    />
+  ) : (
+    <ListingShell adapter={adapter} initialFilters={initialFilters} initialData={initialData} />
+  );
 }

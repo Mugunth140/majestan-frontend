@@ -1,5 +1,5 @@
 import { inventoryAvailability } from "./inventory-availability";
-import { SEO_SITE } from './seo-engine';
+import { isPageOwnedNode, SEO_SITE } from './seo-engine';
 import { usableArea } from './seo-quality';
 import { sectionSeo } from './seo-section-data';
 // Inventory payloads differ by property type and are normalized by the API.
@@ -19,11 +19,9 @@ export function buildRealEstateSchema(record: Data, seo: Data = record.seoEngine
   const entity = seo.entity || seo.settings?.entity || {};
   const name = record.name || record.title;
   const parent = SEO_SITE + '/' + record.canonicalSlug;
-  const url = parent + (section ? '/' + section : '');
   const type = record.projectType || record.propertyType;
   const locality = entity.sub_locality_override || record.sublocation || record.locations?.[0]?.sublocation?.localityName;
   const city = record.city;
-  const crumbs = [{name:'Home',item:SEO_SITE}, ...(city ? [{name:city,item:SEO_SITE+'/projects'}] : []), {name,item:parent}, ...(section ? [{name:section.replaceAll('-',' '),item:url}] : [])];
   const lat = entity.latitude ?? record.latitude ?? record.locations?.[0]?.latitude;
   const lng = entity.longitude ?? record.longitude ?? record.locations?.[0]?.longitude;
   const latitude = Number(lat), longitude = Number(lng);
@@ -44,11 +42,12 @@ export function buildRealEstateSchema(record: Data, seo: Data = record.seoEngine
   const area = usableArea(record.details?.builtUpArea || record.details?.areaSqft, type);
   if (rooms>0 && ['apartment','villa','individual_portion','portion'].includes(type)) home.numberOfRooms=rooms;
   if (area) home.floorSize={'@type':'QuantitativeValue',value:area,unitCode:'FTK'};
-  const graph: Data[] = [{'@type':'BreadcrumbList',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,...c}))},home];
+  // No BreadcrumbList here: the page's visible breadcrumb writes the only one.
+  const graph: Data[] = [home];
   graph.push({'@type':'RealEstateListing',name,url:parent,mainEntity:{'@id':homeId},...(record.projectType ? (low>0 ? {offers:{'@type':'AggregateOffer',lowPrice:low,highPrice:high,priceCurrency:'INR',availability}} : {}) : price>0 ? {offers:{'@type':'Offer',price,priceCurrency:'INR',availability,itemOffered:{'@id':homeId}}} : {})});
   const pageSeo = section ? sectionSeo({ ...record, seoEngine: seo }, section) : seo;
   let custom = pageSeo.schema_overrides ?? pageSeo.custom_schema_json ?? pageSeo.json_ld ?? pageSeo.jsonLd;
   if(typeof custom==='string') {try {custom=JSON.parse(custom);} catch {custom=null;}}
-  if(custom && typeof custom==='object') graph.push(...(Array.isArray(custom['@graph']) ? custom['@graph'] : Array.isArray(custom) ? custom : Object.keys(custom).length ? [custom] : []));
+  if(custom && typeof custom==='object') graph.push(...(Array.isArray(custom['@graph']) ? custom['@graph'] : Array.isArray(custom) ? custom : Object.keys(custom).length ? [custom] : []).filter((node: Data) => !isPageOwnedNode(node)));
   return {'@context':'https://schema.org','@graph':graph};
 }

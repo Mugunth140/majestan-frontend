@@ -335,6 +335,20 @@ export function jsonLd(value: unknown) {
 }
 
 /** JSON-LD for listings only describes the visible results, without hidden FAQs. */
+/** A JSON-LD node's types, whether "@type" is a string or a list. */
+export function schemaTypes(node: unknown): unknown[] {
+  const type = (node as Record<string, unknown> | null)?.["@type"];
+  return Array.isArray(type) ? type : [type];
+}
+
+/**
+ * Backend nodes the page writes itself. The visible breadcrumb is the one
+ * BreadcrumbList on a page; a second trail from the SEO engine disagreed with it.
+ */
+export function isPageOwnedNode(node: unknown): boolean {
+  return schemaTypes(node).includes("BreadcrumbList");
+}
+
 export function listingStructuredData(
   seo: SeoSnapshot | null,
   itemList: Record<string, unknown>,
@@ -346,10 +360,12 @@ export function listingStructuredData(
     ...seo?.json_ld,
     "@graph": [
       ...graph.filter((node: any) => {
-        const types = Array.isArray(node?.["@type"])
-          ? node["@type"]
-          : [node?.["@type"]];
-        return !types.includes("FAQPage") && !types.includes("ItemList");
+        const types = schemaTypes(node);
+        return (
+          !types.includes("FAQPage") &&
+          !types.includes("ItemList") &&
+          !isPageOwnedNode(node)
+        );
       }),
       itemList,
     ],

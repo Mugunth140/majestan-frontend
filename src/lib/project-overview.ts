@@ -1,5 +1,6 @@
 import { CENT_TO_SQFT, formatINRRange } from "@/lib/api/projects";
 import type { ProjectDetail, ProjectFurnishingItem, ProjectUnit } from "@/lib/api/projects";
+import { projectVideos } from "@/lib/youtube";
 
 /**
  * Derivations for the project overview page.
@@ -578,4 +579,22 @@ export function buildAboutRows(project: ProjectDetail): DetailRow[] {
   if (availableFrom) add("Available from", formatPossession(availableFrom));
 
   return rows;
+}
+
+/**
+ * Project sub-pages that have something to show. A project with no units has
+ * no configurations or plans; one with no cover, gallery or video has no
+ * photos. Amenities and locality always render. Empty tabs are hidden from
+ * the navigation and their URLs redirect to the project.
+ */
+export function getVisibleProjectSections(
+  project: Pick<ProjectDetail, "units" | "coverImageUrl" | "galleryImageUrls"> &
+    Parameters<typeof projectVideos>[0],
+): string[] {
+  const out = ["amenities"];
+  if ((project.units ?? []).length > 0) out.push("floor-plans");
+  out.push("locality");
+  if (project.coverImageUrl || (project.galleryImageUrls ?? []).some(Boolean) || projectVideos(project).length > 0)
+    out.push("photos");
+  return out;
 }

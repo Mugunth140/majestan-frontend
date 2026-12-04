@@ -1,5 +1,7 @@
 import { SEO_API_BASE } from "@/lib/seo-api-base";
+import { parsePseoSlug } from "@/lib/seo-urls";
 import { NextRequest, NextResponse } from "next/server";
+import { legacyCategoryDestination } from "@/lib/legacy-category-urls";
 export async function proxy(request: NextRequest) {
   // Server Action IDs are hashes. Reject scanner payloads before RSC handling.
   const action = request.headers.get("next-action");
@@ -29,10 +31,17 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
   if (path.startsWith("/admin")) return NextResponse.next();
+  // Old category URLs from the previous websites -> current listing pages, one hop.
+  const legacyCategory = legacyCategoryDestination(path);
+  if (legacyCategory) {
+    const url = new URL(legacyCategory, request.url);
+    url.search = request.nextUrl.search;
+    return NextResponse.redirect(url, 301);
+  }
   // Hide the internal rendering route; public URLs and canonicals stay unchanged.
-  if (/^\/(detail-render|detail-section|seo-route|seo-section)\//.test(path)) {
+  if (/^\/(detail-render|detail-section|seo-route|seo-section|listing-render)\//.test(path)) {
     const url = request.nextUrl.clone();
-    url.pathname = path.replace(/^\/(detail-render|detail-section|seo-route|seo-section)/, "");
+    url.pathname = path.replace(/^\/(detail-render|detail-section|seo-route|seo-section|listing-render)/, "");
     return NextResponse.redirect(url, 308);
   }
   // Inventory slugs are lowercase. Preserve a canonical redirect for shared
@@ -92,18 +101,11 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/detail-render" + path;
     return NextResponse.rewrite(url);
   }
-  const base = SEO_API_BASE;
   try {
-    const res = await fetch(base + "/seo-engine/routing", {
-      cache: "no-store",
-      headers: process.env.INTERNAL_API_KEY
-        ? { "x-internal-key": process.env.INTERNAL_API_KEY }
-        : {},
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!res.ok) return NextResponse.next();
-    const payload = await res.json(),
-      data = payload.data ?? payload;
+    // The 30-second copy, as above: listing and page URLs used to fetch the
+    // whole routing table from the API on every request before rendering.
+    const data = await routingTable();
+    if (!data) return NextResponse.next();
     const redirect = data.redirects?.find(
       (r: { source: string }) => r.source === path,
     );
@@ -149,6 +151,12 @@ export async function proxy(request: NextRequest) {
     if (data.inventory_paths?.includes(path)) {
       const url = request.nextUrl.clone();
       url.pathname = "/detail-render" + path;
+      return NextResponse.rewrite(url);
+    }
+    // Listing pages without a query string render from the ISR cache.
+    if (!request.nextUrl.search && parsePseoSlug(path.slice(1))) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/listing-render" + path;
       return NextResponse.rewrite(url);
     }
     if (data.paths?.includes(path)) {
@@ -198,6 +206,7 @@ export const config = {
     "/seo-section/:path*",
     "/detail-render/:path*",
     "/detail-section/:path*",
+    "/listing-render/:path*",
     "/((?!api|_next|assets|favicon|.*\\.).*)",
   ],
 };

@@ -4,6 +4,9 @@ import { SeoH1 } from '@/components/seo/core-heading';
 import Link from "next/link";
 import { HomeSearch } from "./home-search";
 import { HeroCarousel } from "./hero-carousel";
+import { PhoneShortcuts } from "./phone-shortcuts";
+import { PhoneSearchBar } from "./phone-search-bar";
+import { RecentSearchChips } from "./recent-search-chips";
 import type { AdHeroBanner } from "@/lib/ads";
 import type { Sublocation, UnitType } from "@/lib/api";
 import Image from "next/image";
@@ -14,9 +17,12 @@ interface HeroSectionProps {
   sublocations: Sublocation[];
   unitTypes: UnitType[];
   banners?: AdHeroBanner[];
+  /** Short 2:1 phone banners (hero_mobile ads). Empty = phones use `banners`. */
+  phoneBanners?: AdHeroBanner[];
 }
 
-export function HeroSection({ sublocations, unitTypes, banners = [] }: HeroSectionProps) {
+export function HeroSection({ sublocations, unitTypes, banners = [], phoneBanners = [] }: HeroSectionProps) {
+  const shortPhoneBanner = phoneBanners.length > 0;
   const { location: city } = useLocationContext();
   const citySlug = toLocationSlug(city);
   const propertyCategories = [
@@ -39,22 +45,33 @@ export function HeroSection({ sublocations, unitTypes, banners = [] }: HeroSecti
       rather than height — when the search + category strip are taller than the
       leftover space (small phones), the section grows instead of clipping.
     */
-    <section className="relative overflow-hidden bg-white flex flex-col min-h-[calc(100svh-var(--site-header-h,65px))]!">
+    /* Phones (below md) reorder the hero app-style with flex `order`:
+       shortcuts → banner → search bar + recent searches. The DOM order (and
+       the desktop layout) is unchanged; the phone-only pieces are md:hidden
+       and the desktop search card is max-md:hidden. */
+    <section className="relative overflow-hidden bg-white flex flex-col min-h-[calc(100svh-var(--site-header-h,65px))]! max-md:min-h-0! max-md:pb-[8px]! max-md:overflow-visible!">
 
       {/* ── SEO-only heading (banner artwork carries the visible text) ── */}
       <SeoH1 className="sr-only">Your Trusted Real Estate Partner in {city}</SeoH1>
 
       {/* ── Banner carousel at the exact ad aspect ratio ─────────────── */}
+      {shortPhoneBanner && (
+        <div className="max-md:order-1 px-[16px]! pt-[12px]! md:hidden!">
+          <HeroCarousel banners={phoneBanners} citySlug={citySlug} variant="phone-short" />
+        </div>
+      )}
       {banners.length > 0 ? (
-        <HeroCarousel banners={banners} citySlug={citySlug} />
+        <div className="max-md:order-1 max-md:px-[16px]! max-md:pt-[12px]!">
+          <HeroCarousel banners={banners} citySlug={citySlug} variant={shortPhoneBanner ? "desktop-only" : "default"} />
+        </div>
       ) : (
-        <div className="relative w-full aspect-[4/5] md:aspect-[32/9] overflow-hidden bg-white">
+        <div className={`relative w-full aspect-square md:aspect-[32/9] overflow-hidden bg-white max-md:order-1 max-md:mx-[16px]! max-md:mt-[12px]! max-md:w-auto! max-md:rounded-2xl ${shortPhoneBanner ? "max-md:hidden!" : ""}`}>
           <picture>
             <source media="(max-width: 767px)" srcSet="/assets/images/hero/hero_mobile.png" />
             <img
               src="/assets/images/hero/hero_desktop.png"
               alt="Majestan Realty — Properties"
-              className="absolute inset-0 w-full h-full object-cover object-center select-none pointer-events-none"
+              className="absolute inset-0 w-full h-full object-cover object-center max-md:object-top select-none pointer-events-none"
               fetchPriority="high"
               loading="eager"
             />
@@ -88,7 +105,13 @@ export function HeroSection({ sublocations, unitTypes, banners = [] }: HeroSecti
         overlap; top-anchoring keeps the overlap and leaves the slack as clean
         whitespace above the fold.
       */}
-      <div className="tf-container relative z-20 flex flex-1! flex-col items-center justify-start text-center w-full px-4 -mt-6! md:-mt-16! pb-8! md:pb-10!">
+      <div className="max-md:order-2 pb-[20px]! md:hidden!">
+        <PhoneSearchBar city={city} sublocations={sublocations} unitTypes={unitTypes} overlap />
+        <PhoneShortcuts city={city} />
+        <RecentSearchChips />
+      </div>
+
+      <div data-hero-desktop-search className="tf-container relative z-20 flex flex-1! flex-col items-center justify-start text-center w-full px-4 -mt-6! md:-mt-16! pb-8! md:pb-10! max-md:hidden!">
         <div className="w-full">
           <HomeSearch
             key={city}

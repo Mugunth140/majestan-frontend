@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({ searchProperties: vi.fn(), getHomePageData: vi.fn(
 const base: FilterValues = {
   keyword: "", propertyType: "", listingType: "Sell", location: "",
   minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "",
-  furnishing: "", propertyAge: "", propertyCondition: "",
+  furnishing: "", propertyAge: "", propertyCondition: "", possession: "",
 };
 const sync = (init: Parameters<typeof createPropertyAdapter>[0], filters: Partial<FilterValues>, pathname: string) =>
   createPropertyAdapter(init).syncUrl({

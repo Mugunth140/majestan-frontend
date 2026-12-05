@@ -86,7 +86,7 @@ export function LuxuryFeaturedSection({ properties, title, subtitle }: LuxuryFea
         {/* Carousel — static centered grid for 1-3 items, infinite 4-in-row swiper for 4+.
             Mobile keeps a 16px inset so cards do not touch the screen edge, but no
             max-width, so a single slide spans the full viewport. */}
-        <div className="relative! w-full! px-4! sm:px-0!">
+        <div className={`relative! w-full! ${properties.length <= 3 ? "px-4! sm:px-0!" : "px-0!"}`}>
           {properties.length <= 3 ? (
             <div className={`grid! gap-6! pt-4! pb-4! place-items-center! ${properties.length === 1 ? 'grid-cols-1!' : properties.length === 2 ? 'grid-cols-1! sm:grid-cols-2! max-w-[900px]! mx-auto!' : 'grid-cols-1! sm:grid-cols-2! lg:grid-cols-3!'}`}>
               {properties.map((prop, i) => (
@@ -106,8 +106,13 @@ export function LuxuryFeaturedSection({ properties, title, subtitle }: LuxuryFea
             modules={[A11y, Autoplay, Pagination]}
             onSwiper={setSwiperInstance}
             onSlideChange={(swiper) => setActiveIndex(swiper.realIndex % properties.length)}
-            slidesPerView={1}
+            // Phones: the next card peeks in from the right (like Featured
+            // Projects); the 16px offsets replace the wrapper's inset so the
+            // peeking card runs to the screen edge.
+            slidesPerView={1.15}
             spaceBetween={12}
+            slidesOffsetBefore={16}
+            slidesOffsetAfter={16}
             centeredSlides={false}
             loop={true}
             watchOverflow={false}
@@ -118,8 +123,8 @@ export function LuxuryFeaturedSection({ properties, title, subtitle }: LuxuryFea
               pauseOnMouseEnter: true,
             }}
             breakpoints={{
-              640: { slidesPerView: 1, spaceBetween: 16 },
-              768: { slidesPerView: 2, spaceBetween: 20 },
+              640: { slidesPerView: 1.15, spaceBetween: 16 },
+              768: { slidesPerView: 2, spaceBetween: 20, slidesOffsetBefore: 0, slidesOffsetAfter: 0 },
               1024: { slidesPerView: 4, spaceBetween: 20 },
               1280: { slidesPerView: 4, spaceBetween: 20 },
             }}

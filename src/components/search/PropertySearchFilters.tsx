@@ -22,6 +22,8 @@ export type FilterValues = {
   furnishing: string;
   propertyAge: string;
   propertyCondition: string;
+  /** Construction status: "ready_to_move" | "under_construction" (sale only). */
+  possession: string;
 };
 
 export type PropertySearchFiltersProps = {
@@ -126,7 +128,7 @@ export function PropertySearchFilters({
 
   const updateFilter = (key: keyof FilterValues, value: string) => {
     onChange({ ...values, ...textFields, [key]: value,
-      ...(key === "listingType" && value === "Rent" ? { propertyCondition: "" } : {}),
+      ...(key === "listingType" && value === "Rent" ? { propertyCondition: "", possession: "" } : {}),
     });
   };
 

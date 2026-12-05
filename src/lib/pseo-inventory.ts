@@ -161,6 +161,36 @@ type PseoInventoryRow = {
 const normPlace = (v: string): string =>
   v.toLowerCase().replace(/-/g, " ").replace(/\s+/g, " ").trim();
 
+/**
+ * Every published project's city, locality and type, for the footer's
+ * Popular Searches. The API serves at most 100 per page; cached like the
+ * property snapshot. Empty when the API fails.
+ */
+export async function fetchProjectInventory(): Promise<
+  { city: string | null; sublocation: string | null; projectType: string | null }[]
+> {
+  const items: { city: string | null; sublocation: string | null; projectType: string | null }[] = [];
+  try {
+    for (let page = 1; page <= 20; page++) {
+      const res = await fetch(`${API_BASE}/projects?limit=100&page=${page}`, {
+        next: { revalidate: 3600, tags: ["pseo-inventory"] },
+      } as RequestInit);
+      if (!res.ok) break;
+      const data = (await res.json())?.data;
+      const batch: unknown[] = Array.isArray(data?.items) ? data.items : [];
+      for (const raw of batch) {
+        const p = raw as Record<string, unknown>;
+        const str = (v: unknown) => (typeof v === "string" ? v : null);
+        items.push({ city: str(p.city), sublocation: str(p.sublocation), projectType: str(p.projectType) });
+      }
+      if (batch.length < 100 || items.length >= Number(data?.total ?? 0)) break;
+    }
+  } catch {
+    // Keep what was fetched; the property snapshot still covers most cities.
+  }
+  return items;
+}
+
 export async function fetchPseoInventorySnapshot(): Promise<PseoInventoryRow[] | null> {
   try {
     const res = await fetch(`${API_BASE}/properties/pseo-inventory`, {

@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useState, ReactNode, useEffect } from "react";
 import { getCities, type City } from "@/lib/api";
+import { detectCityByIp, matchCity, reverseGeocode } from "@/lib/city-detect";
 
 interface LocationContextType {
   location: string;
@@ -15,10 +16,49 @@ interface LocationContextType {
   cities: City[];
   isLoadingCities: boolean;
   isLocating: boolean;
-  updateLocation: () => Promise<void>;
+  /** "Detect my location": the city found, or null when no served city is near. */
+  updateLocation: () => Promise<string | null>;
 }
 
 const LocationContext = createContext<LocationContextType | undefined>(undefined);
+
+/** A city the user picked (or a listing page adopted). Only this one is never overridden. */
+const CHOSEN_KEY = "majestan-location";
+/** The city found automatically, so later page views skip the lookup. */
+const DETECTED_KEY = "majestan-city-detected";
+/** Written by older versions, including the Coimbatore default nobody chose; kept in sync, never trusted. */
+const LEGACY_KEY = "majestan_city";
+const DEFAULT_CITY = "coimbatore";
+
+const read = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const write = (entries: Record<string, string>) => {
+  try {
+    for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+  } catch {}
+};
+
+/** Coordinates, only when the visitor already allowed location: never a surprise prompt on load. */
+async function grantedPosition(): Promise<GeolocationPosition | null> {
+  try {
+    if (!navigator.geolocation || !navigator.permissions) return null;
+    const status = await navigator.permissions.query({ name: "geolocation" as PermissionName });
+    if (status.state !== "granted") return null;
+    return await new Promise((resolve) =>
+      navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), {
+        timeout: 10000,
+        maximumAge: 600000,
+      }),
+    );
+  } catch {
+    return null;
+  }
+}
 
 export function LocationProvider({ children }: { children: ReactNode }) {
   const [location, setLocation] = useState("Coimbatore");
@@ -29,6 +69,21 @@ export function LocationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const controller = new AbortController();
 
+    async function detect(availableCities: City[]) {
+      const position = await grantedPosition();
+      let names: (string | undefined)[] = [];
+      if (position) {
+        names = await reverseGeocode(position.coords.latitude, position.coords.longitude).catch(() => []);
+      }
+      let found = matchCity(names, availableCities);
+      if (!found) found = matchCity(await detectCityByIp(), availableCities);
+      if (!found || controller.signal.aborted) return;
+      // A pick made while the lookup ran wins.
+      if (matchCity([read(CHOSEN_KEY)], availableCities)) return;
+      setLocation(found.city);
+      write({ [DETECTED_KEY]: found.city, [LEGACY_KEY]: found.city });
+    }
+
     async function loadCities() {
       try {
         const availableCities = await getCities(controller.signal);
@@ -36,21 +91,14 @@ export function LocationProvider({ children }: { children: ReactNode }) {
 
         setCities(availableCities);
 
-        const stored = localStorage.getItem("majestan_city");
-        const storedCity = availableCities.find(
-          (item) => item.city.toLowerCase() === stored?.toLowerCase(),
-        );
+        const chosen = matchCity([read(CHOSEN_KEY)], availableCities);
+        const detected = matchCity([read(DETECTED_KEY)], availableCities);
         const defaultCity =
-          availableCities.find(
-            (item) => item.city.toLowerCase() === "coimbatore",
-          ) ?? availableCities[0];
+          availableCities.find((item) => item.city.toLowerCase() === DEFAULT_CITY) ?? availableCities[0];
 
-        if (storedCity) {
-          setLocation(storedCity.city);
-        } else if (defaultCity) {
-          setLocation(defaultCity.city);
-          localStorage.setItem("majestan_city", defaultCity.city);
-        }
+        const start = chosen ?? detected ?? defaultCity;
+        if (start) setLocation(start.city);
+        if (!chosen && !detected && availableCities.length > 0) void detect(availableCities);
       } catch (error) {
         if ((error as Error)?.name === "AbortError") return;
         console.error("Failed to load cities", error);
@@ -73,9 +121,8 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     if (!nextCity) return;
 
     setLocation(nextCity);
+    write({ [LEGACY_KEY]: nextCity, [CHOSEN_KEY]: nextCity });
     try {
-      localStorage.setItem("majestan_city", nextCity);
-      localStorage.setItem("majestan-location", nextCity);
       window.dispatchEvent(
         new CustomEvent("majestan-location-changed", { detail: nextCity }),
       );
@@ -88,70 +135,36 @@ export function LocationProvider({ children }: { children: ReactNode }) {
     );
     if (!configuredCity) return;
     setLocation(configuredCity.city);
-    try {
-      localStorage.setItem("majestan_city", configuredCity.city);
-      localStorage.setItem("majestan-location", configuredCity.city);
-    } catch {}
+    write({ [LEGACY_KEY]: configuredCity.city, [CHOSEN_KEY]: configuredCity.city });
   }, [cities]);
 
-  const updateLocation = async () => {
+  const updateLocation = async (): Promise<string | null> => {
     setIsLocating(true);
-    
-    const fallbackToIP = async () => {
-      try {
-        const res = await fetch("https://ipapi.co/json/");
-        const data = await res.json();
-        const detectedCity = cities.find(
-          (item) => item.city.toLowerCase() === data.city?.toLowerCase(),
-        );
-        if (detectedCity) {
-          handleSetLocation(detectedCity.city);
-        } else {
-          console.warn("Detected city is not available on Majestan.");
-        }
-      } catch (err) {
-        console.error("IP fallback error:", err);
-      } finally {
-        setIsLocating(false);
-      }
-    };
-
-    if (!navigator.geolocation) {
-      console.warn("Geolocation is not supported by your browser, using fallback.");
-      await fallbackToIP();
-      return;
-    }
-
     try {
-      navigator.geolocation.getCurrentPosition(
-        async (position) => {
+      let names: (string | undefined)[] = [];
+      if (navigator.geolocation) {
+        const position = await new Promise<GeolocationPosition | null>((resolve) => {
           try {
-            const { latitude, longitude } = position.coords;
-            const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
-            const data = await response.json();
-            const detectedName =
-              data.address.city || data.address.town || data.address.village;
-            const detectedCity = cities.find(
-              (item) =>
-                item.city.toLowerCase() === detectedName?.toLowerCase(),
-            );
-            if (detectedCity) {
-              handleSetLocation(detectedCity.city);
-            }
-            setIsLocating(false);
-          } catch (error) {
-            console.error("Error fetching city from coordinates:", error);
-            await fallbackToIP();
+            navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), {
+              timeout: 15000,
+              enableHighAccuracy: false,
+              maximumAge: 300000,
+            });
+          } catch {
+            resolve(null);
           }
-        },
-        async () => {
-          await fallbackToIP();
-        },
-        { timeout: 15000, enableHighAccuracy: false, maximumAge: 300000 }
-      );
-    } catch (err) {
-      console.error("Geolocation API exception:", err);
-      await fallbackToIP();
+        });
+        if (position) {
+          names = await reverseGeocode(position.coords.latitude, position.coords.longitude).catch(() => []);
+        }
+      }
+      // No permission, no fix, or nowhere served: the IP is the fallback.
+      const found = matchCity(names, cities) ?? matchCity(await detectCityByIp(), cities);
+      if (!found) return null;
+      handleSetLocation(found.city);
+      return found.city;
+    } finally {
+      setIsLocating(false);
     }
   };
 

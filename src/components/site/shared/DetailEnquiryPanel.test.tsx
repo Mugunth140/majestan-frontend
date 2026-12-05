@@ -5,6 +5,15 @@ import { DetailEnquiryPanel } from "./DetailEnquiryPanel";
 
 afterEach(cleanup);
 
+it("hides the phone tab bar, since the panel owns the bottom edge", () => {
+  const { container } = render(
+    <DetailEnquiryPanel title="Avelon" price="₹99 L" actions={null} footer={null} listedBy={null}>
+      <p>details</p>
+    </DetailEnquiryPanel>,
+  );
+  expect(container.querySelector("[data-hide-mobile-tabbar]")).not.toBeNull();
+});
+
 function EnquiryAction() {
   const [requested, setRequested] = useState(false);
   return <button onClick={() => setRequested(true)}>{requested ? "Enquiry open" : "Enquire Now"}</button>;

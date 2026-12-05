@@ -732,6 +732,9 @@ function PropertyListingCard({ item, priority = false }: { item: PropertySearchI
   );
 }
 
+
+/** Construction status values the site-api accepts, with their labels. */
+const POSSESSION_LABELS: Record<string, string> = { ready_to_move: "Ready to move", under_construction: "Under construction" };
 export function createPropertyAdapter(init: {
   initialListingType: "Sell" | "Rent";
   initialPropertyType: string;
@@ -758,7 +761,7 @@ export function createPropertyAdapter(init: {
   };
   const resetFilters: FilterValues = {
     keyword: "", propertyType: init.initialPropertyType, listingType: init.initialListingType, location: "",
-    minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "", furnishing: "", propertyAge: "", propertyCondition: ""
+    minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "", furnishing: "", propertyAge: "", propertyCondition: "", possession: ""
   };
 
   return {
@@ -783,6 +786,7 @@ export function createPropertyAdapter(init: {
         furnishing: filters.furnishing,
         propertyAge: filters.propertyAge,
         propertyCondition: filters.listingType === "Sell" ? filters.propertyCondition : undefined,
+        possession: filters.listingType === "Sell" ? filters.possession : undefined,
         sort,
         page,
         limit: 12,
@@ -807,7 +811,7 @@ export function createPropertyAdapter(init: {
     renderActiveChips: (filters, onChange) => {
       const FURNISHING_LABELS: Record<string, string> = { furnished: "Furnished", semi: "Semi-Furnished", unfurnished: "Unfurnished" };
       const AGE_LABELS: Record<string, string> = { new: "New", "1-5": "1–5 Years", "5-10": "5–10 Years", "10+": "10+ Years" };
-      if (!(filters.keyword || filters.minPrice || filters.maxPrice || filters.minArea || filters.maxArea || filters.bedrooms || filters.facing || filters.furnishing || filters.propertyAge || filters.propertyCondition)) return null;
+      if (!(filters.keyword || filters.minPrice || filters.maxPrice || filters.minArea || filters.maxArea || filters.bedrooms || filters.facing || filters.furnishing || filters.propertyAge || filters.propertyCondition || (filters.listingType === "Sell" && filters.possession))) return null;
       return (
         <div className="bg-white! rounded-2xl! shadow-sm! border! border-gray-200/60! p-5!">
           <h3 className="text-[11px]! font-bold! text-gray-500! uppercase! tracking-wider! mb-2!">Active Filters</h3>
@@ -817,6 +821,13 @@ export function createPropertyAdapter(init: {
                 onClick={() => onChange({ ...filters, propertyCondition: "" })}
                 className="inline-flex! items-center! gap-1.5! bg-[#1645bf]/10! text-[#1645bf]! px-2.5! py-1! rounded-md! text-xs! font-bold! cursor-pointer!">
                 {filters.propertyCondition} properties<X className="w-3! h-3!" aria-hidden="true" />
+              </button>
+            )}
+            {filters.listingType === "Sell" && POSSESSION_LABELS[filters.possession] && (
+              <button type="button" aria-label={`Clear ${POSSESSION_LABELS[filters.possession].toLowerCase()} filter`}
+                onClick={() => onChange({ ...filters, possession: "" })}
+                className="inline-flex! items-center! gap-1.5! bg-[#1645bf]/10! text-[#1645bf]! px-2.5! py-1! rounded-md! text-xs! font-bold! cursor-pointer!">
+                {POSSESSION_LABELS[filters.possession]}<X className="w-3! h-3!" aria-hidden="true" />
               </button>
             )}
             {filters.keyword && (
@@ -920,6 +931,7 @@ export function createPropertyAdapter(init: {
       if (filters.furnishing) params.set("furnishing", filters.furnishing);
       if (filters.propertyAge) params.set("propertyAge", filters.propertyAge);
       if (filters.listingType === "Sell" && ["New", "Resale"].includes(filters.propertyCondition)) params.set("propertyCondition", filters.propertyCondition);
+      if (filters.listingType === "Sell" && POSSESSION_LABELS[filters.possession]) params.set("possession", filters.possession);
       if (sort) params.set("sort", sort);
 
       // Check if any PSEO-defining axis changed (listingType, propertyType, or
@@ -978,6 +990,7 @@ export function createPropertyAdapter(init: {
       furnishing: searchParams.get("furnishing") || "",
       propertyAge: searchParams.get("propertyAge") || "",
       propertyCondition: init.initialListingType === "Sell" && ["New", "Resale"].includes(searchParams.get("propertyCondition") || "") ? searchParams.get("propertyCondition")! : "",
+      possession: init.initialListingType === "Sell" && POSSESSION_LABELS[searchParams.get("possession") || ""] ? searchParams.get("possession")! : "",
     }),
   };
 }

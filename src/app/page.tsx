@@ -4,7 +4,7 @@ import { CoreSeoBoundary } from '@/components/seo/core-seo';
 import type { Metadata } from "next";
 import { HomePage } from "@/components/site/home/home-page";
 import { getHomePageData, type HomePageData } from "@/lib/api";
-import { getAdsBanners } from "@/lib/ads";
+import { getAdsBanners, onlyPhoneBanners } from "@/lib/ads";
 
 const defaultMetadata: Metadata = {
   title: "Majestan Realty | Real Estate Experts in Coimbatore",
@@ -48,11 +48,12 @@ export default async function Page() {
     homeData = emptyHomeData;
   }
 
-  const [banners, offers, articles] = await Promise.all([
+  const [banners, phoneBanners, offers, articles] = await Promise.all([
     getAdsBanners("hero").catch(() => []),
+    getAdsBanners("hero_mobile").catch(() => []),
     getAdsBanners("offers").catch(() => []),
     blogFetch<{items: Post[]}>("?limit=8", 300).then(result => result.items).catch(() => []),
   ]);
 
-  return <CoreSeoBoundary path="/"><HomePage data={homeData} banners={banners} offers={offers} articles={articles} /></CoreSeoBoundary>;
+  return <CoreSeoBoundary path="/"><HomePage data={homeData} banners={banners} phoneBanners={onlyPhoneBanners(phoneBanners, banners)} offers={offers} articles={articles} /></CoreSeoBoundary>;
 }

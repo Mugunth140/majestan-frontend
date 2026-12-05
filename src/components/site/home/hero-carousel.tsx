@@ -11,16 +11,33 @@ import "swiper/css";
 interface HeroCarouselProps {
   banners: AdHeroBanner[];
   citySlug: string;
+  /**
+   * default: 4:5 on phones, 32:9 from md up (today's hero).
+   * desktop-only / phone-short: used together when short phone banners exist.
+   */
+  variant?: "default" | "desktop-only" | "phone-short";
 }
 
+/** 1×1 transparent GIF: what a hidden variant's <picture> resolves to. */
+const BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+
+const BOX = {
+  // Phones: a square card (the 4:5 art loses a little top and bottom).
+  default: "relative w-full aspect-square md:aspect-[32/9] overflow-hidden bg-white max-md:rounded-2xl",
+  // Phones show the short creative instead; this one never loads there.
+  "desktop-only": "relative w-full md:aspect-[32/9] overflow-hidden bg-white max-md:hidden!",
+  // The short 2:1 phone banner (hero_mobile ads, one image each).
+  "phone-short": "relative w-full aspect-[2/1] overflow-hidden rounded-2xl bg-[#eef1f6] md:hidden!",
+} as const;
+
 // Contained banner carousel. The slide box keeps the exact ad aspect ratio
-// (32:9 on desktop, 4:5 on mobile) so baked-in creative text is never
+// (32:9 on desktop, 4:5 or 2:1 on phones) so baked-in creative text is never
 // cropped — unlike a full-bleed background. Plain <img> (not next/image) so
 // R2 URLs need no remote-pattern config. First image eager (LCP), rest lazy.
-export function HeroCarousel({ banners, citySlug }: HeroCarouselProps) {
+export function HeroCarousel({ banners, citySlug, variant = "default" }: HeroCarouselProps) {
   if (banners.length === 0) return null;
   return (
-    <div className="relative w-full aspect-[4/5] md:aspect-[32/9] overflow-hidden bg-white">
+    <div className={BOX[variant]}>
       <Swiper
         modules={[Autoplay]}
         slidesPerView={1}
@@ -38,13 +55,17 @@ export function HeroCarousel({ banners, citySlug }: HeroCarouselProps) {
               {/* One <picture> so each device downloads only its creative. Two
                   CSS-toggled <img>s both fetched eagerly at high priority, so
                   phones also pulled the desktop banner and the LCP image
-                  shared bandwidth with it. 768px = Tailwind's md breakpoint. */}
+                  shared bandwidth with it. 768px = Tailwind's md breakpoint.
+                  A variant hidden at some width points that width at a blank
+                  data URI, so the hidden banner costs no request. */}
               <picture>
-                <source media="(min-width: 768px)" srcSet={banner.desktopImage} />
+                {variant === "default" && <source media="(min-width: 768px)" srcSet={banner.desktopImage} />}
+                {variant === "desktop-only" && <source media="(max-width: 767px)" srcSet={BLANK} />}
+                {variant === "phone-short" && <source media="(min-width: 768px)" srcSet={BLANK} />}
                 <img
-                  src={banner.mobileImage}
+                  src={variant === "default" ? banner.mobileImage : banner.desktopImage}
                   alt={banner.title || "Promotion"}
-                  className="absolute! inset-0! w-full! h-full! object-cover! object-center! select-none! pointer-events-none!"
+                  className="absolute! inset-0! w-full! h-full! object-cover! object-center! max-md:object-top! select-none! pointer-events-none!"
                   loading={i === 0 ? "eager" : "lazy"}
                   fetchPriority={i === 0 ? "high" : "auto"}
                 />

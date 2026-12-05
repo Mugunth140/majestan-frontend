@@ -744,6 +744,8 @@ async function PseoListingSection({
     const qLocation = qsFirst(query.location);
     const conditionParam = qsFirst(query.propertyCondition);
     const propertyCondition = pseo.listingType === "Sell" && ["New", "Resale"].includes(conditionParam) ? conditionParam : "";
+    const possessionParam = qsFirst(query.possession);
+    const possession = pseo.listingType === "Sell" && ["ready_to_move", "under_construction"].includes(possessionParam) ? possessionParam : "";
     const qSort = qsFirst(query.sort);
     const qPage = listingPageNumber(query.page);
     // "" = whole city; must match the client adapter's normalizeLocation so
@@ -776,6 +778,7 @@ async function PseoListingSection({
           furnishing: qOrUndef(qsFirst(query.furnishing)),
           propertyAge: qOrUndef(qsFirst(query.propertyAge)),
           propertyCondition: propertyCondition || undefined,
+          possession: possession || undefined,
           sort: qSort || undefined,
           page: qPage,
           limit: 12,
@@ -828,6 +831,7 @@ async function PseoListingSection({
       furnishing: qsFirst(query.furnishing),
       propertyAge: qsFirst(query.propertyAge),
       propertyCondition,
+      possession,
     };
 
     return (

@@ -862,6 +862,13 @@
     padding: 24px 24px 0;
   }
 }
+/* Phones: the tab bar sits below the wizard, so the one-screen shell ends
+   above it and Continue stays in view. */
+@media (max-width: 767.98px) {
+  .root {
+    height: calc(100dvh - var(--mobile-tabbar-h, 0px));
+  }
+}
 @media (max-width: 760px) {
   .workspace {
     display: block;
@@ -921,7 +928,7 @@
     font-size: 12px;
   }
   .actions {
-    padding: 12px 0 max(16px, env(safe-area-inset-bottom));
+    padding: 12px 0;
     gap: 8px;
   }
   .actions > p {

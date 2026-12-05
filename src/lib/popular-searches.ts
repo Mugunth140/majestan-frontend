@@ -80,6 +80,24 @@ const displayName = (v: string) =>
  * (Buy/Rent, type, city, locality). Rows without a city or with a type
  * that has no listing URL are dropped.
  */
+/** The fields of a published project that Popular Searches needs. */
+export type ProjectInventoryItem = {
+  city: string | null;
+  sublocation: string | null;
+  projectType: string | null;
+};
+
+/**
+ * Projects as inventory rows. Listing pages show projects next to
+ * properties, but the property snapshot leaves them out, so a city with only
+ * projects (Chennai) had no searches and showed another city's.
+ */
+export function projectInventoryRows(projects: ProjectInventoryItem[]): InventoryRow[] {
+  return projects
+    .filter((p) => p.projectType)
+    .map((p) => ({ listingType: "Sell", propertyType: p.projectType!, city: p.city, locality: p.sublocation }));
+}
+
 export function aggregateInventory(rows: InventoryRow[]): InventoryCount[] {
   const buckets = new Map<string, InventoryCount>();
   for (const row of rows) {

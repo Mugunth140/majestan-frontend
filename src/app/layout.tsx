@@ -84,9 +84,11 @@ export const viewport: Viewport = {
 import { QueryProvider } from "@/providers/query-provider";
 import { LocationProvider } from "@/contexts/LocationContext";
 import { GlobalWhatsAppEnquiry } from "@/components/site/enquiry/whatsapp-enquiry-popup";
+import { MobileTabBar } from "@/components/site/layout/mobile-tab-bar";
+import { MobileSearchSheet } from "@/components/site/layout/mobile-search-sheet";
 import { PopularSearchesProvider } from "@/providers/popular-searches-provider";
-import { fetchPseoInventorySnapshot } from "@/lib/pseo-inventory";
-import { aggregateInventory } from "@/lib/popular-searches";
+import { fetchProjectInventory, fetchPseoInventorySnapshot } from "@/lib/pseo-inventory";
+import { aggregateInventory, projectInventoryRows } from "@/lib/popular-searches";
 
 
 export default async function RootLayout({
@@ -96,11 +98,17 @@ export default async function RootLayout({
 }>) {
   // Footer "Popular Searches" counts. Cached snapshot (see pseo-inventory);
   // aggregated here so pages ship counts, not one row per listing.
-  const [inventorySnapshot, organization] = await Promise.all([
+  const [inventorySnapshot, projectInventory, organization] = await Promise.all([
     fetchPseoInventorySnapshot(),
+    fetchProjectInventory(),
     seoFetch("organization"),
   ]);
-  const inventoryCounts = aggregateInventory(inventorySnapshot ?? []);
+  // Projects count too: listing pages show them, and some cities have no
+  // individual listings at all.
+  const inventoryCounts = aggregateInventory([
+    ...(inventorySnapshot ?? []),
+    ...projectInventoryRows(projectInventory),
+  ]);
 
   const defaultOrgJsonLd = {
     "@context": "https://schema.org",
@@ -171,6 +179,8 @@ export default async function RootLayout({
             <PopularSearchesProvider counts={inventoryCounts}>
               {children}
               <GlobalWhatsAppEnquiry />
+              <MobileTabBar />
+              <MobileSearchSheet />
             </PopularSearchesProvider>
           </LocationProvider>
         </QueryProvider>

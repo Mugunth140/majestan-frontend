@@ -33,6 +33,8 @@ import { buildPseoSlug, toLocationSlug, type PropertyTypeSlug } from "@/lib/seo-
 import { adsForAudience, resolveAdHref } from "@/lib/ads";
 import { useAds } from "@/components/site/ads/use-ads";
 import { useLockBodyScroll } from "@/components/site/shared/use-lock-body-scroll";
+import { useMobileShell } from "@/store/mobileShellStore";
+import { PhoneMenu } from "./phone-menu";
 
 import { POST_PROPERTY_BUTTON, PostPropertyHover } from "@/components/site/shared/brand-cta";
 
@@ -138,9 +140,16 @@ export function SiteHeader(): React.JSX.Element {
   const [hoveredCategory, setHoveredCategory] = useState<Category>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const [isLocationMenuOpen, setIsLocationMenuOpen] = useState(false);
+  // The phone header's own city picker (next to the M mark).
+  const [isPhoneCityOpen, setIsPhoneCityOpen] = useState(false);
+  // Set when "Use my current location" finds no city Majestan serves.
+  const [locateMessage, setLocateMessage] = useState<string | null>(null);
   const [citySearch, setCitySearch] = useState("");
   const [isAccountMenuOpen, setIsAccountMenuOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  // Shared with the phone tab bar, which opens this same menu.
+  const isMobileMenuOpen = useMobileShell((s) => s.menuOpen);
+  const openMobileMenu = useMobileShell((s) => s.openMenu);
+  const closeShellMenu = useMobileShell((s) => s.closeMenu);
   const [isMobileCityOpen, setIsMobileCityOpen] = useState(false);
   const [openMobileSection, setOpenMobileSection] = useState<Category>(null);
   /**
@@ -152,6 +161,7 @@ export function SiteHeader(): React.JSX.Element {
   const menuAds = useAds("mega_menu");
   const reduceMotion = useReducedMotion();
   const locationMenuRef = useRef<HTMLDivElement>(null);
+  const phoneCityRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -176,17 +186,19 @@ export function SiteHeader(): React.JSX.Element {
 
   // Every popover closes on an outside press or Escape.
   useEffect(() => {
-    const anyOpen = isLocationMenuOpen || isAccountMenuOpen || hoveredCategory;
+    const anyOpen = isLocationMenuOpen || isPhoneCityOpen || isAccountMenuOpen || hoveredCategory;
     if (!anyOpen) return;
     const handlePointer = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Node;
       if (locationMenuRef.current && !locationMenuRef.current.contains(target)) setIsLocationMenuOpen(false);
+      if (phoneCityRef.current && !phoneCityRef.current.contains(target)) setIsPhoneCityOpen(false);
       if (accountMenuRef.current && !accountMenuRef.current.contains(target)) setIsAccountMenuOpen(false);
       if (headerRef.current && !headerRef.current.contains(target)) setHoveredCategory(null);
     };
     const handleKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       setIsLocationMenuOpen(false);
+      setIsPhoneCityOpen(false);
       setIsAccountMenuOpen(false);
       setHoveredCategory(null);
     };
@@ -198,7 +210,7 @@ export function SiteHeader(): React.JSX.Element {
       document.removeEventListener("touchstart", handlePointer);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [isLocationMenuOpen, isAccountMenuOpen, hoveredCategory]);
+  }, [isLocationMenuOpen, isPhoneCityOpen, isAccountMenuOpen, hoveredCategory]);
 
   // Escape closes the mobile menu too.
   useEffect(() => {
@@ -223,7 +235,7 @@ export function SiteHeader(): React.JSX.Element {
 
   // Closing the menu also folds its open sections, so it reopens clean.
   function closeMobileMenu() {
-    setIsMobileMenuOpen(false);
+    closeShellMenu();
     setIsMobileCityOpen(false);
     setOpenMobileSection(null);
   }
@@ -239,9 +251,19 @@ export function SiteHeader(): React.JSX.Element {
       setIsAuthModalOpen(true);
     }
   };
+  /** The city found, or null (and a message shown in the open picker). */
   const detectLocation = async (e: React.MouseEvent) => {
     e.preventDefault();
-    await updateLocation();
+    setLocateMessage(null);
+    const found = await updateLocation();
+    if (!found) setLocateMessage("We couldn't find a Majestan city near you. Pick one below.");
+    return found;
+  };
+
+  const togglePhoneCity = () => {
+    setIsPhoneCityOpen((v) => !v);
+    setLocateMessage(null);
+    setCitySearch("");
   };
 
   const getLinks = (cat: Category): MegaMenuLink[] => {
@@ -352,8 +374,9 @@ export function SiteHeader(): React.JSX.Element {
         }`}
         onMouseLeave={() => setHoveredCategory(null)}
       >
-        <div className="mx-auto! flex! h-[68px]! w-full! max-w-[1400px]! items-center! justify-between! gap-4! px-4! sm:px-6! lg:px-8!">
-          {/* Logo */}
+        <div className="mx-auto! flex! h-[68px]! max-md:h-[56px]! w-full! max-w-[1400px]! items-center! justify-between! gap-4! px-4! sm:px-6! lg:px-8!">
+          {/* Logo (phones: the M mark, then the city picker) */}
+          <div className="flex! min-w-0! shrink-0! items-center! gap-2!">
           <Link
             href="/"
             onClick={() => isMobileMenuOpen && closeMobileMenu()}
@@ -363,9 +386,70 @@ export function SiteHeader(): React.JSX.Element {
             <img
               src="/assets/images/logo/logo.png"
               alt="Majestan Realty"
-              className="h-9! w-auto! object-contain! sm:h-10! max-[400px]:h-8!"
+              className="h-9! w-auto! object-contain! sm:h-10! max-[400px]:h-8! max-md:hidden!"
+            />
+            <img
+              src="/favicon/apple-touch-icon.png"
+              alt="Majestan Realty"
+              width={36}
+              height={36}
+              className="size-9! object-contain! md:hidden!"
             />
           </Link>
+
+          <div className="relative! md:hidden!" ref={phoneCityRef}>
+            <button
+              type="button"
+              onClick={togglePhoneCity}
+              aria-haspopup="dialog"
+              aria-expanded={isPhoneCityOpen}
+              aria-label={`City: ${location}`}
+              className={`inline-flex! h-9! max-w-[180px]! cursor-pointer! items-center! gap-1! rounded-md! border-0! bg-transparent! p-0! text-[18px]! font-medium! leading-none! tracking-[-0.01em]! text-[#101828]! md:hidden! ${FOCUS_RING}`}
+            >
+              <span className={`truncate! ${isLocating ? "animate-pulse!" : ""}`}>{location}</span>
+              <ChevronDown
+                size={18}
+                strokeWidth={2.25}
+                className={`shrink-0! text-[#98a2b3]! transition-transform! duration-200! ${isPhoneCityOpen ? "rotate-180!" : ""}`}
+              />
+            </button>
+
+            {isPhoneCityOpen && (
+              <div
+                role="dialog"
+                aria-label="Choose your city"
+                className="fixed! inset-x-3! top-[calc(var(--site-header-h,68px)+6px)]! z-[1010]! rounded-2xl! border! border-solid! border-[#eaecf0]! bg-white! p-2! shadow-[0_20px_48px_-20px_rgba(16,24,40,0.3)]! motion-safe:animate-fade-in"
+              >
+                <div className="px-2! pt-1.5! pb-3!">
+                  <p className="m-0! text-[15px]! font-semibold! text-[#101828]!">Choose your city</p>
+                  <p className="m-0! mt-0.5! text-[13px]! font-medium! text-[#667085]!">
+                    We&apos;ll show properties around you.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={isLocating}
+                  onClick={async (e) => {
+                    if (await detectLocation(e)) setIsPhoneCityOpen(false);
+                  }}
+                  className="flex! h-10! w-full! cursor-pointer! items-center! justify-center! gap-2! rounded-xl! border! border-solid! border-[#d0d5dd]! bg-white! text-[14px]! font-semibold! text-[#27427f]! disabled:cursor-wait! disabled:opacity-70!"
+                >
+                  <LocateFixed size={16} strokeWidth={2.25} className={isLocating ? "animate-pulse!" : ""} />
+                  {isLocating ? "Finding you…" : "Use my current location"}
+                </button>
+                {locateMessage && (
+                  <p role="status" className="m-0! mt-2! rounded-xl! bg-[#fffaeb]! px-3! py-2! text-[13px]! font-medium! text-[#93370d]!">
+                    {locateMessage}
+                  </p>
+                )}
+                <p className={`${SECTION_LABEL} px-3! pt-4! pb-1.5!`}>Available cities</p>
+                <div role="listbox" aria-label="City" className="grid! max-h-60! gap-0.5! overflow-y-auto!">
+                  {renderCityRows(() => setIsPhoneCityOpen(false))}
+                </div>
+              </div>
+            )}
+          </div>
+          </div>
 
           {/* Desktop navigation: text only; the open menu is marked by colour
               and the turned chevron, not a pill. */}
@@ -441,9 +525,8 @@ export function SiteHeader(): React.JSX.Element {
 
                     <button
                       type="button"
-                      onClick={(e) => {
-                        setIsLocationMenuOpen(false);
-                        detectLocation(e);
+                      onClick={async (e) => {
+                        if (await detectLocation(e)) setIsLocationMenuOpen(false);
                       }}
                       className="flex! h-10! w-full! cursor-pointer! items-center! justify-center! gap-2! rounded-xl! border! border-solid! border-[#d0d5dd]! bg-white! text-[14px]! font-semibold! text-[#27427f]! transition-colors! duration-150! hover:border-[#27427f]! hover:bg-[#f5f8ff]!"
                     >
@@ -464,6 +547,11 @@ export function SiteHeader(): React.JSX.Element {
                       </div>
                     )}
 
+                    {locateMessage && (
+                      <p role="status" className="m-0! mt-2! rounded-xl! bg-[#fffaeb]! px-3! py-2! text-[13px]! font-medium! text-[#93370d]!">
+                        {locateMessage}
+                      </p>
+                    )}
                     <p className={`${SECTION_LABEL} px-3! pt-4! pb-1.5!`}>Available cities</p>
                     <div role="listbox" aria-label="City" className="grid! max-h-60! gap-0.5! overflow-y-auto!">
                       {renderCityRows(() => setIsLocationMenuOpen(false))}
@@ -562,16 +650,32 @@ export function SiteHeader(): React.JSX.Element {
             </span>
           </div>
 
-          {/* Menu trigger (below lg): a "Menu" pill. Its two lines fold into
-              an X and the label reads "Close" while the menu is open. */}
+          {/* Phones: Post Property takes the Menu button's place; the menu
+              itself opens from the bottom tab bar. */}
+          <span data-header-post-pill className="relative! inline-flex! shrink-0! md:hidden!">
+            <Link
+              href="/post-property"
+              aria-label="Post Property, free"
+              className={`${POST_PROPERTY_BUTTON} h-[40px]! px-[18px]! text-[14px]! ${FOCUS_RING}`}
+              onClick={handleProtectedRoute}
+            >
+              <PostPropertyHover />
+              Post Property
+            </Link>
+            <FreeBadge />
+          </span>
+
+          {/* Menu trigger (tablets, 768px up to lg): a "Menu" pill. Its two
+              lines fold into an X and the label reads "Close" while open. */}
           <button
             type="button"
-            className={`inline-flex! h-10! shrink-0! cursor-pointer! items-center! gap-2.5! rounded-full! border! border-solid! pr-3! pl-4! text-[14px]! font-semibold! transition-colors! duration-200! lg:hidden! ${FOCUS_RING} ${
+            data-header-menu-btn
+            className={`inline-flex! h-10! shrink-0! cursor-pointer! items-center! gap-2.5! rounded-full! border! border-solid! pr-3! pl-4! text-[14px]! font-semibold! transition-colors! duration-200! max-md:hidden! lg:hidden! ${FOCUS_RING} ${
               isMobileMenuOpen
                 ? "border-[#27427f]! bg-[#27427f]! text-white!"
                 : "border-[#e4e7ec]! bg-white! text-[#101828]! hover:border-[#d0d5dd]!"
             }`}
-            onClick={() => (isMobileMenuOpen ? closeMobileMenu() : setIsMobileMenuOpen(true))}
+            onClick={() => (isMobileMenuOpen ? closeMobileMenu() : openMobileMenu())}
             aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={isMobileMenuOpen}
             aria-controls="mobile-menu"
@@ -700,7 +804,7 @@ export function SiteHeader(): React.JSX.Element {
                     transition: { duration: 0.38, ease: [0.77, 0, 0.175, 1], when: "afterChildren", staggerChildren: 0.025, staggerDirection: -1 },
                   },
             }}
-            className="font-manrope-page fixed! inset-x-0! bottom-0! top-[var(--site-header-h)]! z-[10001]! flex! flex-col! bg-white! lg:hidden!"
+            className="font-manrope-page fixed! inset-x-0! bottom-0! max-md:bottom-[var(--mobile-tabbar-h,0px)]! top-[var(--site-header-h)]! z-[10001]! flex! flex-col! bg-white! max-md:hidden! lg:hidden!"
           >
             <div className="flex-1! overflow-y-auto! overscroll-contain! px-5! pt-3! pb-6! sm:px-8!">
               <nav aria-label="Main navigation">
@@ -886,6 +990,23 @@ export function SiteHeader(): React.JSX.Element {
           </motion.div>
         )}
       </AnimatePresence>
+      {/* Phones get the all-categories menu instead of the panel above. */}
+      {isMobileMenuOpen && (
+        <PhoneMenu
+          buyLinks={getLinks("Buy")}
+          rentLinks={getLinks("Rent")}
+          serviceLinks={SERVICE_LINKS}
+          signedIn={isAuthenticated}
+          displayName={displayName}
+          savedCount={wishlistCount}
+          onClose={closeMobileMenu}
+          onSignIn={() => {
+            closeMobileMenu();
+            setIsAuthModalOpen(true);
+          }}
+          onLogout={logout}
+        />
+      )}
       <UserAuthModal isOpen={isAuthModalOpen} onClose={() => setIsAuthModalOpen(false)} />
     </>
   );

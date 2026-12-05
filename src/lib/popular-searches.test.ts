@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateInventory, buildPopularSearches } from "./popular-searches";
+import { aggregateInventory, buildPopularSearches, projectInventoryRows } from "./popular-searches";
 import { parsePseoSlug } from "./seo-urls";
 
 const row = (listingType: string, propertyType: string, locality: string | null, city = "Coimbatore") => ({
@@ -114,5 +114,33 @@ describe("buildPopularSearches", () => {
 
   it("returns null when nothing is listed", () => {
     expect(buildPopularSearches([], "Coimbatore")).toBeNull();
+  });
+});
+
+describe("projectInventoryRows", () => {
+  it("lists each published project as a for-sale row in its city and locality", () => {
+    expect(
+      projectInventoryRows([
+        { city: "Chennai", sublocation: "Poonamallee", projectType: "apartment" },
+        { city: "Chennai", sublocation: null, projectType: "villa" },
+      ]),
+    ).toEqual([
+      { listingType: "Sell", propertyType: "apartment", city: "Chennai", locality: "Poonamallee" },
+      { listingType: "Sell", propertyType: "villa", city: "Chennai", locality: null },
+    ]);
+  });
+
+  it("gives a city with only projects its own popular searches", () => {
+    const counts = aggregateInventory([
+      row("Sell", "apartment", "Saravanampatti"),
+      ...projectInventoryRows([
+        { city: "Chennai", sublocation: "Poonamallee", projectType: "apartment" },
+        { city: "Chennai", sublocation: "Padur", projectType: "apartment" },
+        { city: "Chennai", sublocation: "Padur", projectType: "apartment" },
+      ]),
+    ]);
+    const popular = buildPopularSearches(counts, "Chennai")!;
+    expect(popular.city).toBe("Chennai");
+    expect(popular.groups[0].links.map((l) => l.label)).toContain("Padur");
   });
 });

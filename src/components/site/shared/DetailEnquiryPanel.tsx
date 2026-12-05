@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronUp } from "lucide-react";
 import { LISTING_SUMMARY_CARD } from "./listing-summary-styles";
 import styles from "./detail-enquiry-panel.module.css";
+import { HideMobileTabBar } from "@/components/site/layout/mobile-tab-bar";
 
 /** One enquiry island: a desktop sidebar and a non-modal mobile disclosure. */
 export function DetailEnquiryPanel({
@@ -51,6 +52,9 @@ export function DetailEnquiryPanel({
   }, []);
 
   return (
+    <>
+    {/* The mobile panel owns the bottom edge, so the phone tab bar steps aside. */}
+    <HideMobileTabBar />
     <div
       ref={panelRef}
       data-detail-enquiry
@@ -92,5 +96,6 @@ export function DetailEnquiryPanel({
         <div id={`${id}-agent`} className={styles.agent}>{listedBy}</div>
       </div>
     </div>
+    </>
   );
 }

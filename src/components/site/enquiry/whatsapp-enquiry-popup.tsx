@@ -141,7 +141,7 @@ export function WhatsAppPopup({
       data-floating-whatsapp
       className="fixed! z-[9999]! flex! flex-col! items-end! gap-3!
                  right-4! sm:right-6!
-                 bottom-[calc(1.25rem+env(safe-area-inset-bottom))]! sm:bottom-6!"
+                 bottom-[calc(1.25rem+max(var(--mobile-tabbar-h,0px),env(safe-area-inset-bottom)))]! md:bottom-6!"
     >
       {/* Card — grows out of the trigger, so its origin is the trigger itself. */}
       <AnimatePresence initial={false}>

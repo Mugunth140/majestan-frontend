@@ -3,15 +3,16 @@ import { trackSiteEvent } from '@/lib/site-analytics';
 
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import type { Sublocation, UnitType } from "@/lib/api";
-import { Building2, MapPin, ChevronDown, Search, Home } from "lucide-react";
+import { Building2, MapPin, ChevronDown, Search, Home, History, X, ArrowUpRight } from "lucide-react";
 import {
   buildPseoSlug,
   type PropertyTypeSlug,
 } from "@/lib/seo-urls";
 import { propertyIdCandidates } from "@/lib/property-id";
+import { readRecentSearches, recentSearchLabel, saveRecentSearch } from "@/lib/recent-searches";
 
 import styles from "./home-search.module.css";
 import { POST_PROPERTY_BUTTON, PostPropertyHover } from "@/components/site/shared/brand-cta";
@@ -63,6 +64,15 @@ const propertyTypeOptions = [
   ["coworking", "Co-Working"],
 ] as const;
 
+// Types that have bedrooms; the bedroom filter only shows for these.
+const BEDROOM_TYPES = new Set(["apartment", "villa", "independenthouse"]);
+const BEDROOM_OPTIONS = ["1", "2", "3", "4", "5+"] as const;
+// Construction status: the listing and /projects possession filter values.
+const POSSESSION_OPTIONS = [
+  ["ready_to_move", "Ready to move"],
+  ["under_construction", "Under construction"],
+] as const;
+
 // Project-mode type options — API values the /projects page understands.
 const projectTypeOptions = [
   ["apartment", "Apartment"],
@@ -104,11 +114,19 @@ const projectTypeOptions = [
     return open ? rect : null;
   }
 
+const noSubscribe = () => () => {};
+
 export function HomeSearch({
   sublocations,
+  onNavigate,
+  variant = "card",
 }: {
   sublocations: Sublocation[];
   unitTypes: UnitType[];
+  /** Called when a search leaves for its results (the phone sheet closes). */
+  onNavigate?: () => void;
+  /** "phone": the full-screen layout of the phone search sheet. */
+  variant?: "card" | "phone";
 }) {
   const router = useRouter();
   const { location: selectedCity } = useLocationContext();
@@ -125,6 +143,20 @@ export function HomeSearch({
   const propertyMenuRef = useRef<HTMLDivElement>(null);
 
   const [isSearching, setIsSearching] = useState(false);
+  const [showAllLocalities, setShowAllLocalities] = useState(false);
+  // Phone-only filters: bedrooms ("1".."5+") and a project possession status.
+  const [bedrooms, setBedrooms] = useState("");
+  const [possession, setPossession] = useState("");
+  const bedroomsApply = !propertyType || BEDROOM_TYPES.has(propertyType);
+  const possessionApplies = isProjectMode || listingType === "Sell";
+  const pickedBedrooms = bedroomsApply && !(isProjectMode && bedrooms === "5+") ? bedrooms : "";
+  const pickedPossession = possessionApplies ? possession : "";
+  // History lives in localStorage: none on the server, read after hydration.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false);
+  const recentSearches = useMemo(
+    () => (hydrated && variant === "phone" ? readRecentSearches().slice(0, 4) : []),
+    [hydrated, variant],
+  );
 
   const typeOptions = isProjectMode ? projectTypeOptions : propertyTypeOptions;
   const selectedPropertyLabel =
@@ -201,14 +233,35 @@ export function HomeSearch({
     trackSiteEvent('search');
     setError("");
 
+    // Every result route goes through here so the phone home page can offer
+    // the search again as a "recent search" chip.
+    const go = (href: string) => {
+      saveRecentSearch({
+        href,
+        label: recentSearchLabel({
+          listingType,
+          projects: isProjectMode,
+          propertyLabel: propertyType ? selectedPropertyLabel : undefined,
+          locality: locality || undefined,
+          keyword: searchQuery,
+        }),
+      });
+      onNavigate?.();
+      router.push(href);
+    };
+
     // Project mode — Meili-first text search, direct /projects fallback.
     if (isProjectMode) {
       const params = new URLSearchParams();
       if (searchQuery.trim()) params.set("keyword", searchQuery.trim());
       if (locality) params.set("location", locality);
-      if (propertyType) params.set("projectType", propertyType);
+      if (propertyType && projectTypeOptions.some(([value]) => value === propertyType)) {
+        params.set("projectType", propertyType);
+      }
+      if (pickedBedrooms && pickedBedrooms !== "5+") params.set("bhk", pickedBedrooms);
+      if (pickedPossession) params.set("possession", pickedPossession);
       const qs = params.toString();
-      const fallback = () => router.push(qs ? `/projects?${qs}` : "/projects");
+      const fallback = () => go(qs ? `/projects?${qs}` : "/projects");
 
       if (searchQuery.trim()) {
         setIsSearching(true);
@@ -227,7 +280,7 @@ export function HomeSearch({
           const data = await res.json();
           const topHit = data?.hits?.[0];
           if (topHit?.canonicalUrl) {
-            router.push(topHit.canonicalUrl);
+            go(topHit.canonicalUrl);
             return;
           }
         } catch {
@@ -241,8 +294,14 @@ export function HomeSearch({
     }
 
     const city = selectedCity || "coimbatore";
-    const listingPath = (typeSlug: PropertyTypeSlug) =>
-      `/${buildPseoSlug(listingType, typeSlug, city, locality || undefined)}`;
+    const listingPath = (typeSlug: PropertyTypeSlug) => {
+      const path = `/${buildPseoSlug(listingType, typeSlug, city, locality || undefined)}`;
+      const params = new URLSearchParams();
+      if (pickedBedrooms) params.set("bedrooms", pickedBedrooms);
+      if (pickedPossession) params.set("possession", pickedPossession);
+      const qs = params.toString();
+      return qs ? `${path}?${qs}` : path;
+    };
 
     // Case 0: Property ID ("AP8471", "#ap 8471", "ID: V012") — open that
     // property directly. Anything that doesn't resolve falls through to the
@@ -254,7 +313,7 @@ export function HomeSearch({
         if (res.ok) {
           const data = await res.json();
           if (typeof data?.url === "string" && data.url.startsWith("/")) {
-            router.push(data.url);
+            go(data.url);
             return;
           }
         }
@@ -267,7 +326,7 @@ export function HomeSearch({
 
     // Case 1: Property type selected — build canonical PSEO URL from Row 1 filters
     if (propertyType && !searchQuery.trim()) {
-      router.push(listingPath(HOME_SEARCH_PROPERTY_TYPE_MAP[propertyType] || "properties"));
+      go(listingPath(HOME_SEARCH_PROPERTY_TYPE_MAP[propertyType] || "properties"));
       return;
     }
 
@@ -289,7 +348,7 @@ export function HomeSearch({
         const data = await res.json();
         const href = propertyHitHref(data?.hits?.[0]);
         if (href) {
-          router.push(href);
+          go(href);
           return;
         }
       } catch {
@@ -302,18 +361,230 @@ export function HomeSearch({
       const fallbackPath = listingPath(
         propertyType ? HOME_SEARCH_PROPERTY_TYPE_MAP[propertyType] || "properties" : "properties",
       );
-      router.push(`${fallbackPath}?keyword=${encodeURIComponent(searchQuery.trim())}`);
+      const join = fallbackPath.includes("?") ? "&" : "?";
+      go(`${fallbackPath}${join}keyword=${encodeURIComponent(searchQuery.trim())}`);
       return;
     }
 
-    // Case 3: Only a locality — every property there.
-    if (locality) {
-      router.push(listingPath("properties"));
+    // Case 3: Only a locality, bedrooms or construction status — every property that matches.
+    if (locality || pickedBedrooms || pickedPossession) {
+      go(listingPath("properties"));
       return;
     }
 
     // Nothing selected or typed
     setError("Please select a property type, a locality or enter a search term.");
+  }
+
+  if (variant === "phone") {
+    const mode = isProjectMode ? "Projects" : listingType === "Sell" ? "Buy" : "Rent";
+    const pickMode = (next: "Buy" | "Rent" | "Projects") => {
+      if ((next === "Projects") !== isProjectMode) toggleProjectMode();
+      if (next !== "Projects") setListingType(next === "Buy" ? "Sell" : "Rent");
+    };
+    const typed = searchQuery.trim().toLowerCase();
+    const matches = typed
+      ? filteredSublocations.filter((item) => item.sublocation.toLowerCase().includes(typed)).slice(0, 6)
+      : [];
+    const chips = showAllLocalities ? filteredSublocations : filteredSublocations.slice(0, 10);
+    const chip = (on: boolean) =>
+      `inline-flex! h-[36px]! cursor-pointer! items-center! rounded-full! border! px-[14px]! text-[14px]! font-medium! transition-colors! ${
+        on
+          ? "border-[#27427f]! bg-[#27427f]! text-white!"
+          : "border-[#e4e7ec]! bg-white! text-[#344054]!"
+      }`;
+    const heading = "m-0! mb-[10px]! text-[13px]! font-medium! text-[#667085]!";
+    // One swipeable row, running to the screen edges.
+    const row = "-mx-[16px]! flex! gap-[8px]! overflow-x-auto! px-[16px]! [scrollbar-width:none]! [&::-webkit-scrollbar]:hidden!";
+
+    return (
+      <form onSubmit={onSubmit} className="flex! min-h-full! flex-1! flex-col!">
+        <div className="flex-1! px-[16px]! pt-[14px]! pb-[24px]!">
+          <label className="flex! h-[52px]! items-center! gap-[10px]! rounded-[14px]! border-[1.5px]! border-[#27427f]/25! bg-white! px-[14px]! shadow-[0_4px_14px_-6px_rgba(39,66,127,0.25)]! focus-within:border-[#27427f]!">
+            <Search size={20} aria-hidden="true" className="shrink-0! text-[#27427f]!" />
+            <input
+              type="text"
+              enterKeyHint="search"
+              placeholder={isProjectMode ? "Search by Project or Builder..." : "Search by area, keyword or property ID..."}
+              className="w-full! min-w-0! border-none! bg-transparent! p-0! text-[16px]! font-medium! text-[#101828]! outline-none! placeholder:text-[#98a2b3]!"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery("")}
+                className="grid! size-[28px]! shrink-0! cursor-pointer! place-items-center! rounded-full! border-0! bg-[#f2f4f7]! p-0! text-[#475467]!"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            )}
+          </label>
+
+          {matches.length > 0 && (
+            <ul aria-label="Matching localities" className="m-0! mt-[8px]! list-none! overflow-hidden! rounded-[14px]! border! border-[#eaecf0]! bg-white! p-0!">
+              {matches.map((item) => (
+                <li key={item.id} className="border-b! border-[#f2f4f7]! last:border-b-0!">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLocality(item.sublocation);
+                      setSearchQuery("");
+                    }}
+                    className="flex! w-full! cursor-pointer! items-center! gap-[12px]! border-0! bg-transparent! px-[14px]! py-[12px]! text-left!"
+                  >
+                    <MapPin size={18} aria-hidden="true" className="shrink-0! text-[#27427f]!" />
+                    <span className="min-w-0! flex-1!">
+                      <span className="block! text-[15px]! font-medium! text-[#101828]!">{item.sublocation}</span>
+                      <span className="block! text-[12px]! text-[#667085]!">{item.city}</span>
+                    </span>
+                    <ArrowUpRight size={16} aria-hidden="true" className="shrink-0! text-[#98a2b3]!" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div role="radiogroup" aria-label="Looking to" className="mt-[18px]! grid! grid-cols-3! gap-[4px]! rounded-full! bg-[#e9ecf2]! p-[4px]!">
+            {(["Buy", "Rent", "Projects"] as const).map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={mode === id}
+                onClick={() => pickMode(id)}
+                className={`h-[38px]! cursor-pointer! rounded-full! border-0! text-[14px]! font-medium! transition-colors! ${
+                  mode === id ? "bg-white! text-[#27427f]! shadow-[0_1px_3px_rgba(16,24,40,0.12)]!" : "bg-transparent! text-[#667085]!"
+                }`}
+              >
+                {id}
+              </button>
+            ))}
+          </div>
+
+          <section className="mt-[22px]!">
+            <h3 className={heading}>Property type</h3>
+            <div className="flex! flex-wrap! gap-[8px]!">
+              {typeOptions.map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={propertyType === value}
+                  onClick={() => setPropertyType(propertyType === value ? "" : value)}
+                  className={chip(propertyType === value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          {bedroomsApply && (
+            <section className="mt-[22px]!">
+              <h3 id="phone-search-beds" className={heading}>No. of bedrooms</h3>
+              <div role="group" aria-labelledby="phone-search-beds" className={row}>
+                {BEDROOM_OPTIONS.filter((n) => !(isProjectMode && n === "5+")).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={bedrooms === n}
+                    onClick={() => setBedrooms(bedrooms === n ? "" : n)}
+                    className={`${chip(bedrooms === n)} shrink-0!`}
+                  >
+                    {n} BHK
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {possessionApplies && (
+            <section className="mt-[22px]!">
+              <h3 id="phone-search-status" className={heading}>Construction status</h3>
+              <div role="group" aria-labelledby="phone-search-status" className={row}>
+                {POSSESSION_OPTIONS.map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={possession === value}
+                    onClick={() => setPossession(possession === value ? "" : value)}
+                    className={`${chip(possession === value)} shrink-0!`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {!typed && filteredSublocations.length > 0 && (
+            <section className="mt-[22px]!">
+              <h3 className={heading}>Localities in {selectedCity}</h3>
+              <div className="flex! flex-wrap! gap-[8px]!">
+                {chips.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={locality === item.sublocation}
+                    onClick={() => setLocality(locality === item.sublocation ? "" : item.sublocation)}
+                    className={chip(locality === item.sublocation)}
+                  >
+                    {item.sublocation}
+                  </button>
+                ))}
+                {filteredSublocations.length > 10 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllLocalities((v) => !v)}
+                    className="inline-flex! h-[36px]! cursor-pointer! items-center! border-0! bg-transparent! px-[6px]! text-[14px]! font-medium! text-[#27427f]!"
+                  >
+                    {showAllLocalities ? "Show fewer" : `All ${filteredSublocations.length}`}
+                  </button>
+                )}
+              </div>
+            </section>
+          )}
+
+          {recentSearches.length > 0 && (
+            <section className="mt-[22px]!">
+              <h3 className={heading}>Recent searches</h3>
+              <ul aria-label="Recent searches" className="m-0! list-none! overflow-hidden! rounded-[14px]! border! border-[#eaecf0]! bg-white! p-0!">
+                {recentSearches.map((item) => (
+                  <li key={item.href} className="border-b! border-[#f2f4f7]! last:border-b-0!">
+                    <Link
+                      href={item.href}
+                      onClick={onNavigate}
+                      className="flex! items-center! gap-[12px]! px-[14px]! py-[12px]! text-[15px]! text-[#101828]! no-underline!"
+                    >
+                      <History size={18} aria-hidden="true" className="shrink-0! text-[#98a2b3]!" />
+                      <span className="min-w-0! flex-1! truncate!">{item.label}</span>
+                      <ArrowUpRight size={16} aria-hidden="true" className="shrink-0! text-[#98a2b3]!" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+
+        <div className="sticky! bottom-0! border-t! border-[#eaecf0]! bg-white! px-[16px]! pt-[12px]! pb-[max(12px,env(safe-area-inset-bottom))]!">
+          {error && (
+            <p role="alert" className="m-0! mb-[10px]! text-[13px]! font-medium! text-[#b42318]!">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={isSearching}
+            className="inline-flex! h-[50px]! w-full! cursor-pointer! items-center! justify-center! gap-[8px]! rounded-[14px]! border-0! bg-[#ffc72c]! text-[16px]! font-medium! text-[#1a2c55]! disabled:opacity-70!"
+          >
+            <Search size={18} aria-hidden="true" />
+            {isSearching ? "Searching…" : "Search properties"}
+          </button>
+        </div>
+      </form>
+    );
   }
 
   return (

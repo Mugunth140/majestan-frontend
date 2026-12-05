@@ -1,6 +1,6 @@
 import { fetchApi } from './api';
 
-export type AdPlacement = 'hero' | 'offers' | 'mega_menu' | 'listing_feed';
+export type AdPlacement = 'hero' | 'hero_mobile' | 'offers' | 'mega_menu' | 'listing_feed';
 
 export type AdHeroBanner = {
   id: number;
@@ -57,6 +57,16 @@ export function resolveAdHref(banner: AdHeroBanner, citySlug: string): string {
 export function adsForAudience(ads: AdHeroBanner[], audience: string): AdHeroBanner[] {
   const targeted = ads.filter((a) => a.audience === audience);
   return targeted.length > 0 ? targeted : ads.filter((a) => !a.audience);
+}
+
+/**
+ * The phone banners that really belong to `hero_mobile`. An API without that
+ * placement answers with the hero ads instead; ad ids are unique across
+ * placements, so any id also in the hero set is one of those.
+ */
+export function onlyPhoneBanners(phone: AdHeroBanner[], hero: AdHeroBanner[]): AdHeroBanner[] {
+  const heroIds = new Set(hero.map((ad) => ad.id));
+  return phone.filter((ad) => !heroIds.has(ad.id));
 }
 
 export async function getAdsBanners(placement: AdPlacement = 'hero'): Promise<AdHeroBanner[]> {

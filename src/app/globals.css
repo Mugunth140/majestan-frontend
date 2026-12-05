@@ -554,3 +554,29 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .cta-shimmer::after { display: none; }
 }
+
+/* Phone tab bar (components/site/layout/mobile-tab-bar.tsx). Its height is a
+   CSS default rather than a value set after hydration, so nothing jumps on
+   load; pages that own the bottom edge render [data-hide-mobile-tabbar].
+   These rules sit in the utilities layer on purpose: a layered !important
+   (the bar's `grid!`, the menu button's `max-md:hidden!`) beats an unlayered
+   one, so they must share the layer and win on specificity. */
+@layer utilities {
+@media (max-width: 767.98px) {
+  /* 1px border + 6px top padding + 48px tabs, then max(8px, safe area) below. */
+  :root { --mobile-tabbar-h: calc(55px + max(8px, env(safe-area-inset-bottom))); }
+  :root:has([data-hide-mobile-tabbar]) { --mobile-tabbar-h: 0px; }
+  :root:has([data-hide-mobile-tabbar]) [data-mobile-tabbar] { display: none !important; }
+  /* Without the bar, the header's own Menu button is the way to the menu. */
+  :root:has([data-hide-mobile-tabbar]) [data-header-menu-btn] { display: inline-flex !important; }
+  /* Logo + Post pill + Menu overflow a phone header; Post is in the menu. */
+  :root:has([data-hide-mobile-tabbar]) [data-header-post-pill] { display: none !important; }
+  /* The open menu brings the bar back on pages that hide it: its Menu tab
+     is how the menu closes, and #phone-menu (an id) outranks the marker. */
+  :root:has(#phone-menu) { --mobile-tabbar-h: calc(55px + max(8px, env(safe-area-inset-bottom))); }
+  :root:has(#phone-menu) [data-mobile-tabbar] { display: grid !important; }
+  /* Dialogs (sign-in sheet, search) cover the page; the bar must not sit on
+     top of them. The menu is the exception: the bar's Menu tab closes it. */
+  :root:has([aria-modal="true"]:not(#mobile-menu):not(#phone-menu)) [data-mobile-tabbar] { display: none !important; }
+}
+}

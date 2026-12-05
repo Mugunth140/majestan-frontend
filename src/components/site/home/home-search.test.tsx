@@ -153,6 +153,28 @@ describe("HomeSearch submit targets", () => {
     expect(push).toHaveBeenCalledWith("/properties-for-sale-in-townhall-coimbatore");
   });
 
+  it("remembers the search before navigating and tells the caller", async () => {
+    localStorage.clear();
+    const onNavigate = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <HomeSearch
+        sublocations={[{ id: 10, cityId: 1, sublocation: "Townhall", city: "Coimbatore", state: "TN", postalCode: null }]}
+        unitTypes={[]}
+        onNavigate={onNavigate}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: "Rent" }));
+    await user.click(screen.getByRole("button", { name: /locality/i }));
+    await user.click(await screen.findByRole("option", { name: "Townhall" }));
+    await user.click(screen.getByRole("button", { name: "Search" }));
+    expect(push).toHaveBeenLastCalledWith("/properties-for-rent-in-townhall-coimbatore");
+    expect(JSON.parse(localStorage.getItem("majestan:recent-searches")!)).toEqual([
+      { label: "Rent in Townhall", href: "/properties-for-rent-in-townhall-coimbatore" },
+    ]);
+    expect(onNavigate).toHaveBeenCalledOnce();
+  });
+
   it("opens the top property hit's own page, not its locality listing", async () => {
     const user = userEvent.setup();
     stubFetch(() => ({

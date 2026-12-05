@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import { getAdsBanners, resolveAdHref } from './ads';
+import { getAdsBanners, onlyPhoneBanners, resolveAdHref, type AdHeroBanner } from './ads';
 import { fetchApi } from './api';
 
 vi.mock('./api', () => ({ fetchApi: vi.fn() }));
@@ -57,5 +57,18 @@ describe('resolveAdHref', () => {
 
   it('falls back to homepage for unknown presets', () => {
     expect(resolveAdHref({ ...base, linkPreset: 'nope' }, 'coimbatore')).toBe('/');
+  });
+});
+
+describe('onlyPhoneBanners', () => {
+  const ad = (id: number): AdHeroBanner => ({ id, title: `Ad ${id}`, desktopImage: `/d${id}.webp`, mobileImage: `/m${id}.webp`, linkType: 'preset', linkPreset: null, linkCustom: null });
+
+  it('drops hero ads an older API sends back for the unknown hero_mobile placement', () => {
+    // Before the hero_mobile migration the API answers ?placement=hero_mobile with the hero ads.
+    expect(onlyPhoneBanners([ad(6), ad(7)], [ad(6), ad(7)])).toEqual([]);
+  });
+
+  it('keeps real phone banners', () => {
+    expect(onlyPhoneBanners([ad(11)], [ad(6)])).toEqual([ad(11)]);
   });
 });

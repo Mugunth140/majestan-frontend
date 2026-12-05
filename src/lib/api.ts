@@ -238,6 +238,7 @@ export type PropertySearchParams = {
   furnishing?: string;
   propertyAge?: string;
   propertyCondition?: string;
+  possession?: string;
   sort?: string;
   page?: number;
   limit?: number;
@@ -349,6 +350,8 @@ export async function searchProperties(
   if (params.propertyAge) query.set("propertyAge", searchText(params.propertyAge, 16) ?? "");
   const condition = searchChoice(params.propertyCondition, ["New", "Resale"]);
   if (condition && listingType !== "Rent") query.set("propertyCondition", condition);
+  const possession = searchChoice(params.possession, ["ready_to_move", "under_construction"]);
+  if (possession && listingType !== "Rent") query.set("possession", possession);
   const sort = searchChoice(params.sort, ["low_to_high", "high_to_low", "Area_low_to_high", "Area_high_to_low"]);
   if (sort) query.set("sort", sort);
   if (params.page) query.set("page", String(searchPage(params.page)));

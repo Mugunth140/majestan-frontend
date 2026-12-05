@@ -45,6 +45,30 @@ describe("Mixed property listing feed", () => {
   });
 });
 
+describe("Construction status in listing requests and URLs", () => {
+  it.each(["ready_to_move", "under_construction"])("passes %s to the API, keeps it in the URL and shows a clear chip", async possession => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0, limit: 12 }) });
+    vi.stubGlobal("fetch", fetcher);
+    const listing = adapter();
+    expect(listing.resetFilters.possession).toBe("");
+    const filters = { ...listing.resetFilters, possession };
+    await listing.fetchItems({ filters, sort: "", page: 1 });
+    expect(new URL(fetcher.mock.calls[0][0], "http://localhost").searchParams.get("possession")).toBe(possession);
+    const url = listing.syncUrl({ filters, sort: "", pathname: "/apartments-for-sale-in-coimbatore", searchParams: new URLSearchParams() });
+    expect(listing.filtersFromParams(new URL(url, "http://localhost").searchParams)).toMatchObject({ possession });
+  });
+
+  it("ignores construction status on rent URLs, requests and unknown values", async () => {
+    const rent = createPropertyAdapter({ initialListingType: "Rent", initialPropertyType: "apartment", initialCity: "Coimbatore" });
+    expect(rent.filtersFromParams(new URLSearchParams("possession=ready_to_move"))).toMatchObject({ possession: "" });
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0, limit: 12 }) });
+    vi.stubGlobal("fetch", fetcher);
+    await rent.fetchItems({ filters: { ...rent.resetFilters, possession: "ready_to_move" }, sort: "", page: 1 });
+    expect(new URL(fetcher.mock.calls[0][0], "http://localhost").searchParams.has("possession")).toBe(false);
+    expect(adapter().filtersFromParams(new URLSearchParams("possession=soon"))).toMatchObject({ possession: "" });
+  });
+});
+
 describe("Property condition in listing requests and URLs", () => {
   it.each(["New", "Resale"])("passes %s to the combined API and preserves it on refresh", async propertyCondition => {
     const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0, limit: 12 }) });

@@ -717,6 +717,12 @@ export default async function SlugPage({
   return redirectOrNotFound(slug);
 }
 
+/** Query params that filter a listing page (sort and page do not). */
+const LISTING_QUERY_FILTERS = [
+  "keyword", "location", "minPrice", "maxPrice", "minArea", "maxArea", "bedrooms",
+  "facing", "furnishing", "propertyAge", "propertyCondition", "possession", "sizeStep",
+] as const;
+
 /** Internal links to resale pages. Request-independent fetch, so ISR-cacheable. */
 async function ResaleLinksSection({
   pseo,
@@ -853,9 +859,12 @@ async function PseoListingSection({
     const bhkPart = slugStep ? `${slugStep.label} ` : pseo.bedrooms ? `${pseo.bedrooms} BHK ` : "";
 
     // Empty resale page (stays live, noindex from the SEO engine): show the
-    // nearest resale stock and a link to the sale page.
+    // nearest resale stock and a link to the sale page, in place of the grid's
+    // empty card. Only for the page as such: a query-filtered zero is not
+    // "no resale here yet".
+    const hasQueryFilters = LISTING_QUERY_FILTERS.some((key) => qsFirst(query[key]).trim() !== "");
     let resaleFallback: ResaleFallback | null = null;
-    if (isResale && initialData && initialData.total === 0) {
+    if (isResale && !hasQueryFilters && initialData && initialData.total === 0) {
       resaleFallback = await loadResaleFallback(
         pseo,
         seedParams,
@@ -913,18 +922,21 @@ async function PseoListingSection({
               initialFilters={pseoInitialFilters}
               initialData={initialData}
               cachedPath={listingRenderMode().cached ? "/" + slug : undefined}
+              emptyState={resaleFallback ? <ResaleFallbackSection {...resaleFallback} /> : undefined}
             />
           </Suspense>
         </SeoHeadingProvider>
-        {resaleFallback && <ResaleFallbackSection {...resaleFallback} />}
         {(isResale || (pseo.listingType === "Sell" && !pseo.condition && pseo.propertyTypeSlug !== "coworking")) && (
-          <ResaleLinksSection
-            pseo={pseo}
-            canonicalSubloc={canonicalSubloc}
-            path={"/" + slug}
-            cityLabel={cityLabel}
-            subLabel={subLabel}
-          />
+          // Links are secondary: never hold the grid back for them.
+          <Suspense fallback={null}>
+            <ResaleLinksSection
+              pseo={pseo}
+              canonicalSubloc={canonicalSubloc}
+              path={"/" + slug}
+              cityLabel={cityLabel}
+              subLabel={subLabel}
+            />
+          </Suspense>
         )}
         <script
           type="application/ld+json"

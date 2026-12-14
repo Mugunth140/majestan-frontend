@@ -6,10 +6,11 @@ import {
 } from "@/lib/api";
 import { buildPseoSlug, type ParsedPseoSlug } from "@/lib/seo-urls";
 import { PropertyListingCard } from "@/components/search/property-listing-adapter";
-import { PAGE_CONTAINER } from "@/components/site/project/project-ui";
 
 export type ResaleFallback = {
   heading: string;
+  /** Shown when there is no nearby stock either. */
+  emptyHeading: string;
   items: PropertySearchItem[];
   saleHref: string;
   saleLabel: string;
@@ -56,6 +57,7 @@ export async function loadResaleFallback(
   const label = pseo.propertyLabel.toLowerCase();
   return {
     heading: `No resale ${label} here yet — nearby resale listings`,
+    emptyHeading: `No resale ${label} here yet`,
     items,
     saleHref:
       "/" + buildPseoSlug("Sell", pseo.propertyTypeSlug, pseo.city, pseo.sublocation),
@@ -63,18 +65,17 @@ export async function loadResaleFallback(
   };
 }
 
-export function ResaleFallbackSection({ heading, items, saleHref, saleLabel }: ResaleFallback) {
+/** Rendered in the listing results column, in place of the empty-results card. */
+export function ResaleFallbackSection({ heading, emptyHeading, items, saleHref, saleLabel }: ResaleFallback) {
   return (
-    <section className={`${PAGE_CONTAINER} py-8!`}>
+    <section>
+      <h2 className="text-lg! font-bold! text-gray-900! mb-4!">{items.length > 0 ? heading : emptyHeading}</h2>
       {items.length > 0 && (
-        <>
-          <h2 className="text-lg! font-bold! text-gray-900! mb-4!">{heading}</h2>
-          <div className="flex! flex-col! gap-3! mb-6!">
-            {items.map((item) => (
-              <PropertyListingCard key={`property:${item.id}`} item={item} />
-            ))}
-          </div>
-        </>
+        <div className="flex! flex-col! gap-3! mb-6!">
+          {items.map((item) => (
+            <PropertyListingCard key={`property:${item.id}`} item={item} />
+          ))}
+        </div>
       )}
       <Link href={saleHref} className="text-[#1645bf]! font-semibold! hover:underline!">
         {saleLabel}

@@ -51,6 +51,38 @@ describe("planListingFallback: unknown locality pages", () => {
   });
 });
 
+describe("planListingFallback: resale pages", () => {
+  it("keeps a mistyped resale locality on resale, step kept", () => {
+    expect(planListingFallback("2-bhk-apartments-for-resale-in-saravanampati-coimbatore", known)).toEqual([
+      "/2-bhk-apartments-for-resale-in-saravanampatti-coimbatore",
+      "/apartments-for-resale-in-saravanampati-coimbatore",
+      "/2-bhk-apartments-for-resale-in-coimbatore",
+      "/apartments-for-resale-in-coimbatore",
+    ]);
+  });
+  it("keeps non-BHK size steps", () => {
+    expect(planListingFallback("below-3-cents-plots-for-resale-in-vilankurichy-coimbatore", known)).toEqual([
+      "/below-3-cents-plots-for-resale-in-vilankurichi-coimbatore",
+      "/plots-for-resale-in-vilankurichy-coimbatore",
+      "/below-3-cents-plots-for-resale-in-coimbatore",
+      "/plots-for-resale-in-coimbatore",
+    ]);
+  });
+  it("falls back to the type-only resale city page for an unknown area", () => {
+    expect(planListingFallback("villas-for-resale-in-thottipalayam-coimbatore", known)).toEqual([
+      "/villas-for-resale-in-coimbatore",
+    ]);
+  });
+  it("never lands a resale URL on a sale or rent page", () => {
+    for (const slug of [
+      "2-bhk-apartments-for-resale-in-saravanampati-coimbatore",
+      "above-10-acres-farmlands-for-resale-in-irugurr-coimbatore",
+      "properties-for-resale-in-nowhere-coimbatore",
+    ])
+      for (const path of planListingFallback(slug, known)) expect(path).toContain("-for-resale-in-");
+  });
+});
+
 describe("planListingFallback: removed listings", () => {
   it.each([
     [

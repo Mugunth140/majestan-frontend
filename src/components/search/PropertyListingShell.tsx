@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { CachedListingShell, ListingShell } from "./ListingPage";
 import { createPropertyAdapter } from "./property-listing-adapter";
@@ -45,12 +45,14 @@ export function cityChangeHref(init: AdapterInit, nextCity: string, search: stri
   return qs ? `${path}?${qs}` : path;
 }
 
-export function PropertyListingShell({ adapterInit, initialFilters, initialData, cachedPath }: {
+export function PropertyListingShell({ adapterInit, initialFilters, initialData, cachedPath, emptyState }: {
   adapterInit: AdapterInit;
   initialFilters: FilterValues;
   initialData?: PropertySearchResponse | null;
   /** Public path when this page is served from the ISR cache (no query string). */
   cachedPath?: string;
+  /** Replaces the "No properties found" card while the served page has no results. */
+  emptyState?: ReactNode;
 }) {
   const adapter = useMemo(() => createPropertyAdapter(adapterInit),
     [adapterInit.initialListingType, adapterInit.initialPropertyType, adapterInit.initialCity, adapterInit.initialLocality, adapterInit.initialBedrooms, adapterInit.initialCondition, adapterInit.initialSizeStep]);
@@ -89,8 +91,9 @@ export function PropertyListingShell({ adapterInit, initialFilters, initialData,
       initialFilters={initialFilters}
       initialData={initialData}
       publicPath={cachedPath}
+      emptyState={emptyState}
     />
   ) : (
-    <ListingShell adapter={adapter} initialFilters={initialFilters} initialData={initialData} />
+    <ListingShell adapter={adapter} initialFilters={initialFilters} initialData={initialData} emptyState={emptyState} />
   );
 }

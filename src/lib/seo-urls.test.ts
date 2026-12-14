@@ -59,6 +59,11 @@ describe("parsePseoSlug resale", () => {
     "coworking-for-resale-in-coimbatore",
     "below-3-cents-plots-for-sale-in-coimbatore",
     "properties-for-resale-in-",
+    "constructor-for-resale-in-coimbatore",
+    "__proto__-for-resale-in-coimbatore",
+    "apartments-for-resale-in--coimbatore",
+    "apartments-for-resale-in-coimbatore-",
+    "apartments-for-resale-in-saravanampatti--coimbatore",
   ])("rejects %s", (s) => expect(parsePseoSlug(s)).toBeNull());
   it("sale and rent slugs unchanged", () => {
     const p = parsePseoSlug("4-bhk-villas-for-sale-in-coimbatore")!;

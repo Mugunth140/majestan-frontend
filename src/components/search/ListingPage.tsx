@@ -2,7 +2,7 @@
 import { SeoH1 } from '@/components/seo/core-heading';
 
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
-import { useEffect, useMemo, useState, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { useQuery, useQueryClient, keepPreviousData } from "@tanstack/react-query";
 import Link from "next/link";
 import {
@@ -262,6 +262,11 @@ type ListingShellProps<TFilters extends Record<string, string>, TItem> = {
   adapter: ListingAdapter<TFilters, TItem>;
   initialFilters: TFilters;
   initialData?: ListingPageData<TItem> | null;
+  /**
+   * Shown instead of the standard "no results" card when the page as served
+   * (filters unchanged since mount) has no results.
+   */
+  emptyState?: ReactNode;
 };
 
 export function ListingShell<TFilters extends Record<string, string>, TItem>(
@@ -308,6 +313,7 @@ function ListingShellBody<TFilters extends Record<string, string>, TItem>({
   adapter,
   initialFilters,
   initialData,
+  emptyState,
   searchParams,
   pathname,
 }: ListingShellProps<TFilters, TItem> & {
@@ -350,6 +356,9 @@ function ListingShellBody<TFilters extends Record<string, string>, TItem>({
   }));
   const isSeedKey =
     JSON.stringify([pathname, filters, sort, page]) === mountSnapshot.key;
+  // The served page's filters, untouched by the user: the emptyState slot applies.
+  const [seedFilters] = useState(() => JSON.stringify(filters));
+  const filtersAsSeeded = JSON.stringify(filters) === seedFilters;
 
   const queryKey = ["listings", pathname, filters, sort, page] as const;
   const {
@@ -661,6 +670,8 @@ function ListingShellBody<TFilters extends Record<string, string>, TItem>({
                       Try Again
                     </button>
                   </div>
+                ) : data?.items.length === 0 && emptyState && filtersAsSeeded ? (
+                  emptyState
                 ) : data?.items.length === 0 ? (
                   <div className="bg-white! rounded-2xl! border! border-[#e6ebf2]! p-16! text-center! flex! flex-col! items-center!">
                     <div className="w-20! h-20! bg-gray-50! rounded-full! flex! items-center! justify-center! mb-5!">

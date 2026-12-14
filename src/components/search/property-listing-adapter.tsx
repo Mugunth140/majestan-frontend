@@ -783,7 +783,9 @@ export function createPropertyAdapter(init: {
   };
   const resetFilters: FilterValues = {
     keyword: "", propertyType: init.initialPropertyType, listingType: init.initialListingType, location: "",
-    minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "", furnishing: "", propertyAge: "", propertyCondition: "", possession: "", sizeStep: ""
+    minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "", furnishing: "", propertyAge: "",
+    // Resale pages reset to the type + city resale page, never off resale.
+    propertyCondition: isResale ? "Resale" : "", possession: "", sizeStep: ""
   };
 
   return {
@@ -917,6 +919,20 @@ export function createPropertyAdapter(init: {
     },
 
     buildBreadcrumbs: (filters) => {
+      if (isResale) {
+        // Home › {Type} for resale in {City} › {Locality} › {Size}; last crumb unlinked.
+        const typeSlug = typeSlugOf(filters.propertyType);
+        const locality = normalizeLocation(filters.location);
+        const sizeLabel = slugStep ? findSizeStep(filters.propertyType, slugStep)?.label : undefined;
+        const crumbs: { label: string; href?: string }[] = [
+          { label: `${PROPERTY_TYPES[typeSlug].label} for resale in ${cityLabel}`, href: `/${buildResaleSlug(typeSlug, init.initialCity)}` },
+        ];
+        if (locality) crumbs.push({ label: locationLabelOf(locality), href: `/${buildResaleSlug(typeSlug, init.initialCity, locality)}` });
+        if (sizeLabel) crumbs.push({ label: sizeLabel });
+        const last = crumbs[crumbs.length - 1];
+        crumbs[crumbs.length - 1] = { label: last.label };
+        return crumbs;
+      }
       const propertyTypeLabel =
         Object.values(PROPERTY_TYPES).find((p) => p.apiValue === filters.propertyType)?.label ||
         filters.propertyType;

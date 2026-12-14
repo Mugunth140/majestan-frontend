@@ -148,13 +148,15 @@ function splitLocation(locationPart: string): { city: string; sublocation?: stri
 
 function parseResaleSlug(s: string, idx: number): ParsedPseoSlug | null {
   const prefix = s.slice(0, idx);
-  const loc = splitLocation(s.slice(idx + "-for-resale-in-".length));
+  const locationPart = s.slice(idx + "-for-resale-in-".length);
+  if (locationPart.split("-").some((token) => !token)) return null;
+  const loc = splitLocation(locationPart);
   if (!loc) return null;
 
   let ptSlug = prefix;
   let sizeStep: string | undefined;
   let bedrooms: number | undefined;
-  if (!(prefix in PROPERTY_TYPES)) {
+  if (!Object.hasOwn(PROPERTY_TYPES, prefix)) {
     // Size prefix: longest step key valid for the type that follows it.
     let best: { key: string; slug: string; kind: string } | null = null;
     for (const [slug, entry] of Object.entries(PROPERTY_TYPES)) {
@@ -172,6 +174,7 @@ function parseResaleSlug(s: string, idx: number): ParsedPseoSlug | null {
     sizeStep = best.key;
     if (best.kind === "bhk") bedrooms = parseInt(best.key, 10);
   }
+  if (!Object.hasOwn(PROPERTY_TYPES, ptSlug)) return null;
   const ptEntry = PROPERTY_TYPES[ptSlug as PropertyTypeSlug];
   if (!ptEntry || ptSlug === "coworking") return null;
 

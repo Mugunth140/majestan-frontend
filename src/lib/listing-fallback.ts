@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation";
 import { API_BASE_URL } from "@/lib/api";
 import { getSeo, getSeoForDetail, type SeoSnapshot } from "@/lib/seo-engine";
-import { parsePseoSlug, toLocationSlug } from "@/lib/seo-urls";
+import { buildResaleSlug, parsePseoSlug, toLocationSlug } from "@/lib/seo-urls";
 
 // Where a dead URL should go instead of a 404 (Search Console, 2026-12-04):
 //
@@ -84,6 +84,21 @@ export function planListingFallback(slug: string, known: KnownLocality[]): strin
   const pseo = parsePseoSlug(s);
   if (pseo && !LISTING_CODE.test(s)) {
     if (!CITIES.includes(pseo.city)) return [];
+    if (pseo.condition === "Resale") {
+      // Resale stays resale: same size step, corrected locality, then the city.
+      const page = (locality?: string, step?: string) =>
+        `/${buildResaleSlug(pseo.propertyTypeSlug, pseo.city, locality, step)}`;
+      const step = pseo.sizeStep;
+      const out: string[] = [];
+      if (pseo.sublocation) {
+        const match = closestLocality(pseo.sublocation, pseo.city, known);
+        if (match && match !== pseo.sublocation) out.push(page(match, step));
+      }
+      if (step && pseo.sublocation) out.push(page(pseo.sublocation));
+      out.push(page(undefined, step));
+      if (step) out.push(page());
+      return [...new Set(out)].filter((path) => path !== `/${s}`);
+    }
     const bhk = pseo.bedrooms ? `${pseo.bedrooms}-bhk-` : "";
     const mode = pseo.listingType === "Rent" ? "rent" : "sale";
     const base = `${pseo.propertyTypeSlug}-for-${mode}-in-`;

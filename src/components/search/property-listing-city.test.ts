@@ -64,3 +64,70 @@ describe("navbar city change on a listing page", () => {
     expect(cityChangeHref(cityInit, "Coimbatore", "")).toBeNull();
   });
 });
+
+describe("resale listing breadcrumbs", () => {
+  const resaleInit = { initialListingType: "Sell" as const, initialPropertyType: "apartment", initialCity: "coimbatore", initialCondition: "Resale" as const };
+  const crumbs = (init: Parameters<typeof createPropertyAdapter>[0], filters: Partial<FilterValues>) =>
+    createPropertyAdapter(init).buildBreadcrumbs({ ...base, propertyType: init.initialPropertyType, ...filters });
+
+  it("type › locality › size on a sized locality page, last crumb unlinked", () => {
+    expect(crumbs(
+      { ...resaleInit, initialLocality: "Saravanampatti", initialBedrooms: 2 },
+      { location: "Saravanampatti", propertyCondition: "Resale", bedrooms: "2" },
+    )).toEqual([
+      { label: "Apartments for resale in Coimbatore", href: "/apartments-for-resale-in-coimbatore" },
+      { label: "Saravanampatti", href: "/apartments-for-resale-in-saravanampatti-coimbatore" },
+      { label: "2 BHK" },
+    ]);
+  });
+
+  it("uses a non-BHK step's label", () => {
+    expect(crumbs(
+      { ...resaleInit, initialPropertyType: "farmland", initialSizeStep: "1-acre-to-2-acres" },
+      { propertyCondition: "Resale", sizeStep: "1-acre-to-2-acres" },
+    )).toEqual([
+      { label: "Farmlands for resale in Coimbatore", href: "/farmlands-for-resale-in-coimbatore" },
+      { label: "1–2 Acre" },
+    ]);
+  });
+
+  it("a plain city page is a single unlinked crumb", () => {
+    expect(crumbs(resaleInit, { propertyCondition: "Resale" })).toEqual([
+      { label: "Apartments for resale in Coimbatore" },
+    ]);
+  });
+
+  it("a locality page without a size ends on the locality", () => {
+    expect(crumbs({ ...resaleInit, initialLocality: "Saravanampatti" }, { location: "Saravanampatti", propertyCondition: "Resale" })).toEqual([
+      { label: "Apartments for resale in Coimbatore", href: "/apartments-for-resale-in-coimbatore" },
+      { label: "Saravanampatti" },
+    ]);
+  });
+
+  it("sale crumbs are unchanged", () => {
+    expect(crumbs({ initialListingType: "Sell", initialPropertyType: "apartment", initialCity: "coimbatore", initialLocality: "Saravanampatti" }, { location: "Saravanampatti" })).toEqual([
+      { label: "For Sale", href: "/apartments-for-sale-in-coimbatore" },
+      { label: "Apartments", href: "/apartments-for-sale-in-coimbatore" },
+      { label: "Saravanampatti" },
+    ]);
+  });
+});
+
+describe("reset on resale pages", () => {
+  const resaleInit = {
+    initialListingType: "Sell" as const, initialPropertyType: "apartment", initialCity: "coimbatore",
+    initialLocality: "Saravanampatti", initialBedrooms: 2, initialCondition: "Resale" as const,
+  };
+
+  it("keeps the resale condition and lands on the type + city resale page", () => {
+    const adapter = createPropertyAdapter(resaleInit);
+    expect(adapter.resetFilters.propertyCondition).toBe("Resale");
+    expect(adapter.syncUrl({
+      filters: adapter.resetFilters, sort: "", pathname: "/2-bhk-apartments-for-resale-in-saravanampatti-coimbatore", searchParams: new URLSearchParams(),
+    } as never)).toBe("/apartments-for-resale-in-coimbatore");
+  });
+
+  it("sale pages still reset to no condition", () => {
+    expect(createPropertyAdapter(cityInit).resetFilters.propertyCondition).toBe("");
+  });
+});

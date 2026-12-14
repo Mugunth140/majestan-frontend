@@ -1,3 +1,5 @@
+import { buildResaleSlug, parsePseoSlug, type PropertyTypeSlug } from "./seo-urls";
+
 // Category URLs from the two earlier websites, still linked from old pages
 // and still crawled by Google (Search Console, 2026-12-04):
 //   /buy-apartments-coimbatore, /rent-co-working-peelamedu      (short URLs)
@@ -45,6 +47,38 @@ const FOOTER = new RegExp(`^/(${typeAlternation})-(sell|sale|rent)-([a-z0-9]+(?:
 // Listing URLs end in a type code and id ("-ap318"); never treat those as categories.
 const LISTING_CODE = /-[a-z]{1,3}\d+$/;
 
+// 99acres-style resale aliases: /resale-flats-in-{loc}, /resale-3-bhk-flats-in-{loc}
+const RESALE_TYPES: Record<string, PropertyTypeSlug> = {
+  flats: "apartments",
+  villas: "villas",
+  "independent-house": "independent-houses",
+};
+const RESALE_ALIAS = /^\/resale-(?:(\d)-bhk-)?(flats|villas|independent-house)-in-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+// /2bhk-apartments-for-resale-in-x, /4-plus-bhk-villas-for-sale-in-x
+const BHK_ALIAS = /^\/(?:(\d)bhk|(4)-plus-bhk)-([a-z-]+-for-(?:resale|sale)-in-[a-z0-9-]+)$/;
+
+function resaleAliasDestination(path: string): string | null {
+  const bhk = BHK_ALIAS.exec(path);
+  if (bhk) {
+    const dest = `/${bhk[1] ?? bhk[2]}-bhk-${bhk[3]}`;
+    return dest !== path && parsePseoSlug(dest.slice(1)) ? dest : null;
+  }
+  const resale = RESALE_ALIAS.exec(path);
+  if (resale) {
+    const tokens = resale[3].split("-");
+    const city = tokens[tokens.length - 1];
+    const locality = tokens.length > 1 ? tokens.slice(0, -1).join("-") : undefined;
+    const slug = buildResaleSlug(
+      RESALE_TYPES[resale[2]],
+      city,
+      locality,
+      resale[1] ? `${resale[1]}-bhk` : undefined
+    );
+    return slug !== path.slice(1) && parsePseoSlug(slug) ? `/${slug}` : null;
+  }
+  return null;
+}
+
 function withCity(location: string): string {
   return CITIES.some((city) => location === city || location.endsWith(`-${city}`))
     ? location
@@ -54,6 +88,8 @@ function withCity(location: string): string {
 /** The current listing-page path for an old category URL, or null. */
 export function legacyCategoryDestination(rawPath: string): string | null {
   const path = rawPath.toLowerCase();
+  const alias = resaleAliasDestination(path);
+  if (alias) return alias;
   const short = SHORT.exec(path);
   if (short && !LISTING_CODE.test(short[3])) {
     const mode = short[1] === "rent" ? "rent" : "sale";

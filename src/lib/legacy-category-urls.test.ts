@@ -17,6 +17,15 @@ describe("legacyCategoryDestination", () => {
     ["/commercialspace-sale-gandhipuram", "/commercial-spaces-for-sale-in-gandhipuram-coimbatore"],
     ["/villa-sell-whitefield-bangalore", "/villas-for-sale-in-whitefield-bangalore"],
     ["/Flats-Sale-Vadavalli", "/apartments-for-sale-in-vadavalli-coimbatore"],
+    ["/2bhk-apartments-for-resale-in-coimbatore", "/2-bhk-apartments-for-resale-in-coimbatore"],
+    ["/4-plus-bhk-villas-for-resale-in-coimbatore", "/4-bhk-villas-for-resale-in-coimbatore"],
+    ["/resale-flats-in-saravanampatti-coimbatore", "/apartments-for-resale-in-saravanampatti-coimbatore"],
+    ["/resale-flats-in-coimbatore", "/apartments-for-resale-in-coimbatore"],
+    ["/resale-3-bhk-flats-in-coimbatore", "/3-bhk-apartments-for-resale-in-coimbatore"],
+    ["/resale-villas-in-kalapatti-coimbatore", "/villas-for-resale-in-kalapatti-coimbatore"],
+    ["/resale-independent-house-in-coimbatore", "/independent-houses-for-resale-in-coimbatore"],
+    ["/resale-2-bhk-flats-in-rs-puram-coimbatore", "/2-bhk-apartments-for-resale-in-rs-puram-coimbatore"],
+    ["/2bhk-apartments-for-sale-in-coimbatore", "/2-bhk-apartments-for-sale-in-coimbatore"],
   ])("%s -> %s", (path, destination) => {
     expect(legacyCategoryDestination(path)).toBe(destination);
   });
@@ -29,6 +38,12 @@ describe("legacyCategoryDestination", () => {
     "/rent-property",
     "/sell-property",
     "/projects",
+    "/apartments-for-resale-in-coimbatore",
+    "/2-bhk-apartments-for-resale-in-saravanampatti-coimbatore",
+    "/4-bhk-villas-for-resale-in-coimbatore",
+    "/2bhk-plots-for-resale-in-coimbatore",
+    "/resale-9-bhk-flats-in-coimbatore",
+    "/resale-flats-in-",
   ])("leaves %s alone", (path) => {
     expect(legacyCategoryDestination(path)).toBeNull();
   });

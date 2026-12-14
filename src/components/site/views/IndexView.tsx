@@ -45,6 +45,7 @@ type ServiceCard = {
 };
 
 type ProjectCard = {
+  href?: string;
   title: string;
   count: string;
   image: string;
@@ -222,7 +223,8 @@ const projectCards: ProjectCard[] = [
   },
   {
     title: "Resale",
-    count: "77+ Projects",
+    count: "",
+    href: "/properties-for-resale-in-coimbatore",
     image: "/assets/images/section/page-title-4.jpg",
   },
 ];
@@ -250,7 +252,8 @@ const sellerServiceCards: ServiceCard[] = [
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function IndexView(): React.JSX.Element {
+/** `resaleTotal` is resolved by the server page (getResaleLinks); null/absent shows no count. */
+export function IndexView({ resaleTotal }: { resaleTotal?: number | null } = {}): React.JSX.Element {
   const { location: contextLocation } = useLocationContext();
   const citySlug = contextLocation.toLowerCase().replace(/[\s,]+/g, '-');
   
@@ -1023,23 +1026,30 @@ function FeaturedProjectCard({ card }: { card: FeaturedCard }): React.JSX.Elemen
                   data-speed="1000"
                 >
                   <div className="swiper-wrapper mb-48 wrap-neighborhoods">
-                    {projectCards.map((card) => (
+                    {projectCards.map((rawCard) => {
+                      const card =
+                        rawCard.title === "Resale"
+                          ? { ...rawCard, count: resaleTotal && resaleTotal > 0 ? `${resaleTotal}+ Properties` : "" }
+                          : rawCard;
+                      const href = card.href ?? "/projects";
+                      return (
                       <div className="swiper-slide" key={card.title}>
                         <div className="box-location h-450 hover-img">
                           <div className="image-wrap">
-                            <a href="/projects">
+                            <a href={href}>
                               <img className="lazyload" data-src={card.image} src={card.image} alt={card.title} />
                             </a>
                           </div>
                           <div className="content">
                             <h6 className="text-white">{card.title}</h6>
-                            <a href="/projects" className="text-1 tf-btn style-border pd-23 text-white">
+                            <a href={href} className="text-1 tf-btn style-border pd-23 text-white">
                               {card.count} <i className="icon-arrow-right" />
                             </a>
                           </div>
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                   <SwiperNav
                     prevClass="layout-3-prev"

@@ -31,6 +31,7 @@ import {
   PROPERTY_TYPES,
   decodeRouteSegment,
   parsePseoSlug,
+  buildResaleSlug,
   isSinglePageType,
   toLocationSlug,
 } from "@/lib/seo-urls";
@@ -40,6 +41,8 @@ import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 import { PropertyListingShell } from "@/components/search/PropertyListingShell";
+import { ResaleLinks } from "@/components/search/ResaleLinks";
+import { getResaleLinks } from "@/lib/api/resale-links";
 import { listingRenderMode } from "@/lib/listing-render-mode";
 import { ListingShellSkeleton } from "@/components/search/ListingPage";
 import type { FilterValues } from "@/components/search/PropertySearchFilters";
@@ -714,6 +717,38 @@ export default async function SlugPage({
   return redirectOrNotFound(slug);
 }
 
+/** Internal links to resale pages. Request-independent fetch, so ISR-cacheable. */
+async function ResaleLinksSection({
+  pseo,
+  canonicalSubloc,
+  path,
+  cityLabel,
+  subLabel,
+}: {
+  pseo: NonNullable<ReturnType<typeof parsePseoSlug>>;
+  canonicalSubloc?: string;
+  path: string;
+  cityLabel: string;
+  subLabel?: string;
+}) {
+  const data = await getResaleLinks(pseo.propertyType, pseo.city || "coimbatore", canonicalSubloc);
+  const isResale = pseo.condition === "Resale";
+  return (
+    <ResaleLinks
+      data={data}
+      current={path}
+      sale={
+        isResale
+          ? undefined
+          : {
+              href: "/" + buildResaleSlug(pseo.propertyTypeSlug, pseo.city || "coimbatore", pseo.sublocation),
+              label: `${pseo.propertyLabel} for resale in ${subLabel ? subLabel + ", " : ""}${cityLabel}`,
+            }
+      }
+    />
+  );
+}
+
 /**
  * PSEO listing section. Awaits searchParams here (inside Suspense) so the
  * query-string filters seed the same results the client will fetch for its
@@ -882,6 +917,15 @@ async function PseoListingSection({
           </Suspense>
         </SeoHeadingProvider>
         {resaleFallback && <ResaleFallbackSection {...resaleFallback} />}
+        {(isResale || (pseo.listingType === "Sell" && !pseo.condition && pseo.propertyTypeSlug !== "coworking")) && (
+          <ResaleLinksSection
+            pseo={pseo}
+            canonicalSubloc={canonicalSubloc}
+            path={"/" + slug}
+            cityLabel={cityLabel}
+            subLabel={subLabel}
+          />
+        )}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

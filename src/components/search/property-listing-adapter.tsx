@@ -30,7 +30,7 @@ import {
   BEDROOM_PROPERTY_TYPE_SLUGS,
   type PropertyTypeSlug,
 } from "@/lib/seo-urls";
-import { findSizeStep, resaleSizeStep } from "@/lib/resale-steps";
+import { findSizeStep, resaleBhkBedrooms, resaleSizeStep } from "@/lib/resale-steps";
 import { PropertySearchFilters, type FilterValues } from "./PropertySearchFilters";
 import type { ListingAdapter } from "./listing-adapter";
 import { formatLocationLine } from "@/lib/location-display";
@@ -739,9 +739,10 @@ const typeSlugOf = (apiType: string): PropertyTypeSlug =>
   (Object.entries(PROPERTY_TYPES).find(([, d]) => d.apiValue === apiType)?.[0] as PropertyTypeSlug | undefined) ||
   "apartments";
 
-/** Resale BHK step for a bedrooms filter ("5+" falls in "4-bhk" = 4 and above). */
+/** Resale BHK step for a bedrooms filter ("4+"/"5+" fall in "4-bhk" = 4 and above). */
 function bhkStepFor(apiType: string, bedrooms: string): string {
-  const key = bedrooms === "5+" ? "4-bhk" : /^\d+$/.test(bedrooms) ? `${bedrooms}-bhk` : "";
+  const n = parseInt(bedrooms, 10);
+  const key = n >= 4 ? "4-bhk" : n >= 1 && /^\d+$/.test(bedrooms) ? `${n}-bhk` : "";
   return key && findSizeStep(apiType, key) ? key : "";
 }
 
@@ -980,7 +981,8 @@ export function createPropertyAdapter(init: {
         } else {
           // Resale cleared or "New": the matching sale page. A BHK count
           // becomes the sale slug's prefix; other size steps are dropped.
-          const n = /^\d+$/.test(filters.bedrooms) ? Number(filters.bedrooms) : undefined;
+          // "4+" is the resale 4-bhk step: the sale slug's 4-bhk prefix.
+          const n = /^\d+$/.test(filters.bedrooms) ? Number(filters.bedrooms) : filters.bedrooms === "4+" ? 4 : undefined;
           const inSlug = !!n && BEDROOM_PROPERTY_TYPE_SLUGS.includes(typeSlug);
           if (filters.bedrooms && !inSlug) params.set("bedrooms", filters.bedrooms);
           url = "/" + buildPseoSlug("Sell", typeSlug, init.initialCity, locality, inSlug ? n : undefined);
@@ -1042,7 +1044,7 @@ export function createPropertyAdapter(init: {
       maxArea: searchParams.get("maxArea") || "",
       // A resale slug with a size step wins over ?bedrooms= (server seed does the same).
       bedrooms: isResale && slugStep
-        ? (init.initialBedrooms ? String(init.initialBedrooms) : "")
+        ? (init.initialBedrooms ? resaleBhkBedrooms(init.initialBedrooms) : "")
         : searchParams.get("bedrooms") || (init.initialBedrooms ? String(init.initialBedrooms) : ""),
       facing: searchParams.get("facing") || "",
       furnishing: searchParams.get("furnishing") || "",

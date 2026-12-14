@@ -82,6 +82,19 @@ describe("resale listing pages", () => {
     expect(find(out, (el) => !!el.props?.adapterInit)?.props.initialFilters).toMatchObject({ bedrooms: "2", sizeStep: "" });
   });
 
+  it("seeds a 4-bhk resale page as 4 and above", async () => {
+    search.mockResolvedValue({ ...empty, items: [item], total: 1 } as any);
+    const out = await renderListing("4-bhk-apartments-for-resale-in-coimbatore");
+    expect(search.mock.calls[0][0]).toMatchObject({ propertyCondition: "Resale", bedrooms: "4+" });
+    expect(find(out, (el) => !!el.props?.adapterInit)?.props.initialFilters).toMatchObject({ bedrooms: "4+" });
+  });
+
+  it("keeps a 4-bhk sale page on an exact 4", async () => {
+    search.mockResolvedValue({ ...empty, items: [item], total: 1 } as any);
+    await renderListing("4-bhk-apartments-for-sale-in-coimbatore");
+    expect(search.mock.calls[0][0]).toMatchObject({ bedrooms: "4" });
+  });
+
   it("sends a farmland size step and no bedrooms", async () => {
     search.mockResolvedValue({ ...empty, items: [item], total: 1 } as any);
     const out = await renderListing("1-acre-to-2-acres-farmlands-for-resale-in-coimbatore");

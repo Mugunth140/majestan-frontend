@@ -44,7 +44,7 @@ import { listingRenderMode } from "@/lib/listing-render-mode";
 import { ListingShellSkeleton } from "@/components/search/ListingPage";
 import type { FilterValues } from "@/components/search/PropertySearchFilters";
 import { searchProperties, type PropertySearchParams } from "@/lib/api";
-import { findSizeStep, resaleSizeStep } from "@/lib/resale-steps";
+import { findSizeStep, resaleBhkBedrooms, resaleSizeStep } from "@/lib/resale-steps";
 import { loadResaleFallback, ResaleFallbackSection, type ResaleFallback } from "./resale-fallback";
 import {
   getProjectBySlugUrl,
@@ -766,7 +766,8 @@ async function PseoListingSection({
       toLocationSlug(rawSeedLocation) !== toLocationSlug(pseo.city || "coimbatore")
         ? rawSeedLocation
         : undefined;
-    const slugBedrooms = pseo.bedrooms != null ? String(pseo.bedrooms) : "";
+    const slugBedrooms =
+      pseo.bedrooms == null ? "" : isResale ? resaleBhkBedrooms(pseo.bedrooms) : String(pseo.bedrooms);
     // A resale slug with a size step wins over ?bedrooms= (client adapter does the same).
     const seedBedrooms = isResale && slugStep ? slugBedrooms : qBedrooms || slugBedrooms;
 

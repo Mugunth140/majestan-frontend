@@ -185,6 +185,22 @@ describe("Resale page navigation keeps the URL in step with the filters", () => 
     expect(sync(listing, { ...mount(listing), furnishing: "semi" }, "/2-bhk-apartments-for-resale-in-coimbatore")).toBe("/2-bhk-apartments-for-resale-in-coimbatore?furnishing=semi");
   });
 
+  it("4-bhk means 4 and above: mounts as 4+, and 5+ goes to the 4-bhk page", () => {
+    const four = resale("apartment", { initialBedrooms: 4 });
+    const filters = mount(four);
+    expect(filters.bedrooms).toBe("4+");
+    expect(renderToStaticMarkup(four.renderActiveChips(filters, vi.fn()) as ReactElement)).toContain("4+ BHK");
+    expect(sync(four, { ...filters, furnishing: "semi" }, "/4-bhk-apartments-for-resale-in-coimbatore")).toBe("/4-bhk-apartments-for-resale-in-coimbatore?furnishing=semi");
+    expect(sync(four, { ...filters, propertyCondition: "" }, "/4-bhk-apartments-for-resale-in-coimbatore")).toBe("/4-bhk-apartments-for-sale-in-coimbatore");
+    const flats = resale("apartment");
+    expect(sync(flats, { ...mount(flats), bedrooms: "5+" }, "/apartments-for-resale-in-coimbatore")).toBe("/4-bhk-apartments-for-resale-in-coimbatore");
+  });
+
+  it("sale 4-bhk pages keep an exact 4", () => {
+    const sale = createPropertyAdapter({ initialListingType: "Sell", initialPropertyType: "apartment", initialCity: "coimbatore", initialBedrooms: 4 });
+    expect(sale.filtersFromParams(new URLSearchParams())).toMatchObject({ bedrooms: "4" });
+  });
+
   it("the slug's BHK step wins over ?bedrooms= and ?sizeStep=", () => {
     const listing = resale("apartment", { initialBedrooms: 2 });
     expect(listing.filtersFromParams(new URLSearchParams("bedrooms=3&sizeStep=3-bhk"))).toMatchObject({ bedrooms: "2", sizeStep: "" });

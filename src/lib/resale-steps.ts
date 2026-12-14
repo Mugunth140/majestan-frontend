@@ -48,6 +48,14 @@ export function sizeStepsFor(apiType: string): SizeStep[] {
   return [];
 }
 
+/**
+ * Bedrooms filter for a resale BHK step: "4-bhk" means 4 and above, which the
+ * search API reads as "4+" (a bare "4" is an exact match).
+ */
+export function resaleBhkBedrooms(bedrooms: number): string {
+  return bedrooms >= 4 ? "4+" : String(bedrooms);
+}
+
 export function findSizeStep(apiType: string, key: string): SizeStep | null {
   return sizeStepsFor(apiType).find((s) => s.key === key) ?? null;
 }

@@ -137,3 +137,56 @@ describe("Resale pages and size steps", () => {
     expect(params.get("includeProjects")).toBe("true");
   });
 });
+
+describe("Resale page navigation keeps the URL in step with the filters", () => {
+  const resale = (initialPropertyType: string, opts: { initialSizeStep?: string; initialBedrooms?: number; initialLocality?: string } = {}) =>
+    createPropertyAdapter({ initialListingType: "Sell", initialPropertyType, initialCity: "coimbatore", initialCondition: "Resale", ...opts });
+  const mount = (listing: ReturnType<typeof resale>, qs = "") => ({ ...listing.resetFilters, ...listing.filtersFromParams(new URLSearchParams(qs)) });
+  const sync = (listing: ReturnType<typeof resale>, filters: ReturnType<typeof mount>, pathname: string) =>
+    listing.syncUrl({ filters, sort: "", pathname, searchParams: new URLSearchParams() });
+
+  it("keeps the size step in the slug (not the query) on a locality change", () => {
+    const listing = resale("farmland", { initialSizeStep: "below-1-acre" });
+    const url = sync(listing, { ...mount(listing), location: "Saravanampatti", minPrice: "5" }, "/below-1-acre-farmlands-for-resale-in-coimbatore");
+    expect(url).toBe("/below-1-acre-farmlands-for-resale-in-saravanampatti-coimbatore?minPrice=5");
+  });
+
+  it("keeps a BHK step valid for the new type and drops one that is not", () => {
+    const flats = resale("apartment", { initialBedrooms: 2 });
+    expect(sync(flats, { ...mount(flats), propertyType: "villa" }, "/2-bhk-apartments-for-resale-in-coimbatore")).toBe("/2-bhk-villas-for-resale-in-coimbatore");
+    const land = resale("farmland", { initialSizeStep: "below-1-acre" });
+    expect(sync(land, { ...mount(land), propertyType: "plot" }, "/below-1-acre-farmlands-for-resale-in-coimbatore")).toBe("/plots-for-resale-in-coimbatore");
+  });
+
+  it("goes to the sale path for a type with no resale pages", () => {
+    const listing = resale("apartment");
+    const url = sync(listing, { ...mount(listing), propertyType: "coworking" }, "/apartments-for-resale-in-coimbatore");
+    expect(url.split("?")[0]).toBe("/coworking-for-sale-in-coimbatore");
+  });
+
+  it("clearing Resale or choosing New goes to the sale slug, BHK as its prefix", () => {
+    const listing = resale("apartment", { initialBedrooms: 2, initialLocality: "Saravanampatti" });
+    const path = "/2-bhk-apartments-for-resale-in-saravanampatti-coimbatore";
+    expect(sync(listing, { ...mount(listing), propertyCondition: "", maxPrice: "9" }, path)).toBe("/2-bhk-apartments-for-sale-in-saravanampatti-coimbatore?maxPrice=9");
+    expect(sync(listing, { ...mount(listing), propertyCondition: "New" }, path)).toBe("/2-bhk-apartments-for-sale-in-saravanampatti-coimbatore?propertyCondition=New");
+    const land = resale("farmland", { initialSizeStep: "below-1-acre" });
+    expect(sync(land, { ...mount(land), propertyCondition: "" }, "/below-1-acre-farmlands-for-resale-in-coimbatore")).toBe("/farmlands-for-sale-in-coimbatore");
+  });
+
+  it("clearing a slug size step or BHK goes to the resale slug without it", () => {
+    const land = resale("farmland", { initialSizeStep: "below-1-acre" });
+    expect(sync(land, { ...mount(land), sizeStep: "" }, "/below-1-acre-farmlands-for-resale-in-coimbatore")).toBe("/farmlands-for-resale-in-coimbatore");
+    const flats = resale("apartment", { initialBedrooms: 2 });
+    expect(sync(flats, { ...mount(flats), bedrooms: "" }, "/2-bhk-apartments-for-resale-in-coimbatore")).toBe("/apartments-for-resale-in-coimbatore");
+  });
+
+  it("other filter changes stay on the resale path with no condition or step in the query", () => {
+    const listing = resale("apartment", { initialBedrooms: 2 });
+    expect(sync(listing, { ...mount(listing), furnishing: "semi" }, "/2-bhk-apartments-for-resale-in-coimbatore")).toBe("/2-bhk-apartments-for-resale-in-coimbatore?furnishing=semi");
+  });
+
+  it("the slug's BHK step wins over ?bedrooms= and ?sizeStep=", () => {
+    const listing = resale("apartment", { initialBedrooms: 2 });
+    expect(listing.filtersFromParams(new URLSearchParams("bedrooms=3&sizeStep=3-bhk"))).toMatchObject({ bedrooms: "2", sizeStep: "" });
+  });
+});

@@ -735,6 +735,16 @@ export function PropertyListingCard({ item, priority = false }: { item: Property
 }
 
 
+const typeSlugOf = (apiType: string): PropertyTypeSlug =>
+  (Object.entries(PROPERTY_TYPES).find(([, d]) => d.apiValue === apiType)?.[0] as PropertyTypeSlug | undefined) ||
+  "apartments";
+
+/** Resale BHK step for a bedrooms filter ("5+" falls in "4-bhk" = 4 and above). */
+function bhkStepFor(apiType: string, bedrooms: string): string {
+  const key = bedrooms === "5+" ? "4-bhk" : /^\d+$/.test(bedrooms) ? `${bedrooms}-bhk` : "";
+  return key && findSizeStep(apiType, key) ? key : "";
+}
+
 /** Construction status values the site-api accepts, with their labels. */
 const POSSESSION_LABELS: Record<string, string> = { ready_to_move: "Ready to move", under_construction: "Under construction" };
 export function createPropertyAdapter(init: {
@@ -749,6 +759,10 @@ export function createPropertyAdapter(init: {
   initialSizeStep?: string;
 }): ListingAdapter<FilterValues, PropertySearchItem> {
   const isResale = init.initialCondition === "Resale";
+  // The resale slug's own step (BHK steps arrive as initialBedrooms).
+  const slugStep = isResale
+    ? init.initialSizeStep || (init.initialBedrooms ? `${init.initialBedrooms}-bhk` : undefined)
+    : undefined;
   // Whole-city is always "" — the URL city ("coimbatore"), the context city
   // ("Coimbatore") and "" used to coexist, and the case-sensitive compare
   // turned "All of Coimbatore" into a /…-in-coimbatore-coimbatore 404.
@@ -949,8 +963,31 @@ export function createPropertyAdapter(init: {
       if (filters.propertyAge) params.set("propertyAge", filters.propertyAge);
       if (filters.listingType === "Sell" && ["New", "Resale"].includes(filters.propertyCondition)) params.set("propertyCondition", filters.propertyCondition);
       if (filters.listingType === "Sell" && POSSESSION_LABELS[filters.possession]) params.set("possession", filters.possession);
-      if (filters.listingType === "Sell" && filters.sizeStep && findSizeStep(filters.propertyType, filters.sizeStep)) params.set("sizeStep", filters.sizeStep);
       if (sort) params.set("sort", sort);
+
+      // Resale pages: condition and size live in the slug, never the query,
+      // so a reload reproduces what is on screen.
+      const typeSlug = typeSlugOf(filters.propertyType);
+      if (isResale && filters.listingType === "Sell" && typeSlug !== "coworking") {
+        const locality = normalizeLocation(filters.location) || undefined;
+        let url: string;
+        if (filters.propertyCondition === "Resale") {
+          params.delete("propertyCondition");
+          const step =
+            (filters.sizeStep && findSizeStep(filters.propertyType, filters.sizeStep) ? filters.sizeStep : "") ||
+            bhkStepFor(filters.propertyType, filters.bedrooms);
+          url = "/" + buildResaleSlug(typeSlug, init.initialCity, locality, step || undefined);
+        } else {
+          // Resale cleared or "New": the matching sale page. A BHK count
+          // becomes the sale slug's prefix; other size steps are dropped.
+          const n = /^\d+$/.test(filters.bedrooms) ? Number(filters.bedrooms) : undefined;
+          const inSlug = !!n && BEDROOM_PROPERTY_TYPE_SLUGS.includes(typeSlug);
+          if (filters.bedrooms && !inSlug) params.set("bedrooms", filters.bedrooms);
+          url = "/" + buildPseoSlug("Sell", typeSlug, init.initialCity, locality, inSlug ? n : undefined);
+        }
+        const qs = params.toString();
+        return qs ? `${url}?${qs}` : url;
+      }
 
       // Check if any PSEO-defining axis changed (listingType, propertyType, or
       // location). If so, navigate to the new canonical PSEO URL.
@@ -970,17 +1007,14 @@ export function createPropertyAdapter(init: {
 
         // Only include bedrooms in the URL if this is a BHK-supporting type
         // and bedrooms is set. Bedrooms as a user filter appends as a query param.
-        // A resale page stays on resale URLs while the resale filter is on.
         const url =
           "/" +
-          (isResale && filters.listingType === "Sell" && filters.propertyCondition === "Resale" && ptSlug !== "coworking"
-            ? buildResaleSlug(ptSlug, init.initialCity, newLocality || undefined)
-            : buildPseoSlug(
-                filters.listingType as "Sell" | "Rent",
-                ptSlug,
-                init.initialCity,
-                newLocality || undefined
-              ));
+          buildPseoSlug(
+            filters.listingType as "Sell" | "Rent",
+            ptSlug,
+            init.initialCity,
+            newLocality || undefined
+          );
 
         // If the user also has a bedrooms filter set, keep it as a query param
         // (not in the PSEO slug) since it wasn't part of the base PSEO definition.
@@ -1006,13 +1040,16 @@ export function createPropertyAdapter(init: {
       maxPrice: searchParams.get("maxPrice") || "",
       minArea: searchParams.get("minArea") || "",
       maxArea: searchParams.get("maxArea") || "",
-      bedrooms: searchParams.get("bedrooms") || (init.initialBedrooms ? String(init.initialBedrooms) : ""),
+      // A resale slug with a size step wins over ?bedrooms= (server seed does the same).
+      bedrooms: isResale && slugStep
+        ? (init.initialBedrooms ? String(init.initialBedrooms) : "")
+        : searchParams.get("bedrooms") || (init.initialBedrooms ? String(init.initialBedrooms) : ""),
       facing: searchParams.get("facing") || "",
       furnishing: searchParams.get("furnishing") || "",
       propertyAge: searchParams.get("propertyAge") || "",
       propertyCondition: isResale ? "Resale" : init.initialListingType === "Sell" && ["New", "Resale"].includes(searchParams.get("propertyCondition") || "") ? searchParams.get("propertyCondition")! : "",
       possession: init.initialListingType === "Sell" && POSSESSION_LABELS[searchParams.get("possession") || ""] ? searchParams.get("possession")! : "",
-      sizeStep: resaleSizeStep(init.initialPropertyType, isResale, init.initialSizeStep, searchParams.get("sizeStep")),
+      sizeStep: resaleSizeStep(init.initialPropertyType, isResale, slugStep, searchParams.get("sizeStep")),
     }),
   };
 }

@@ -753,7 +753,7 @@ async function PseoListingSection({
     const slugStep = pseo.sizeStep ? findSizeStep(pseo.propertyType, pseo.sizeStep) : null;
     // BHK steps travel as bedrooms (pseo.bedrooms); other steps as sizeStep.
     const slugSizeStep = slugStep && slugStep.kind !== "bhk" ? slugStep.key : undefined;
-    const sizeStep = resaleSizeStep(pseo.propertyType, isResale, slugSizeStep, qsFirst(query.sizeStep));
+    const sizeStep = resaleSizeStep(pseo.propertyType, isResale, slugStep?.key, qsFirst(query.sizeStep));
     const possessionParam = qsFirst(query.possession);
     const possession = pseo.listingType === "Sell" && ["ready_to_move", "under_construction"].includes(possessionParam) ? possessionParam : "";
     const qSort = qsFirst(query.sort);
@@ -766,8 +766,9 @@ async function PseoListingSection({
       toLocationSlug(rawSeedLocation) !== toLocationSlug(pseo.city || "coimbatore")
         ? rawSeedLocation
         : undefined;
-    const seedBedrooms =
-      qBedrooms || (pseo.bedrooms != null ? String(pseo.bedrooms) : "");
+    const slugBedrooms = pseo.bedrooms != null ? String(pseo.bedrooms) : "";
+    // A resale slug with a size step wins over ?bedrooms= (client adapter does the same).
+    const seedBedrooms = isResale && slugStep ? slugBedrooms : qBedrooms || slugBedrooms;
 
     const seedParams: PropertySearchParams = {
       includeProjects: !isResale,

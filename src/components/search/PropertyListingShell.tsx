@@ -31,6 +31,11 @@ export function cityChangeHref(init: AdapterInit, nextCity: string, search: stri
   const params = new URLSearchParams(search);
   params.delete("page");
   params.delete("location");
+  // Resale URLs carry condition and size in the slug, never the query.
+  if (init.initialCondition === "Resale") {
+    params.delete("propertyCondition");
+    params.delete("sizeStep");
+  }
   const qs = params.toString();
   const path =
     "/" +

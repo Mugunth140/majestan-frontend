@@ -56,8 +56,8 @@ describe("navbar city change on a listing page", () => {
   it("keeps a resale page on the resale URL with its size step", () => {
     expect(cityChangeHref(
       { initialListingType: "Sell", initialPropertyType: "farmland", initialCity: "coimbatore", initialCondition: "Resale", initialSizeStep: "below-1-acre" },
-      "Tiruppur", "",
-    )).toBe("/below-1-acre-farmlands-for-resale-in-tiruppur");
+      "Tiruppur", "propertyCondition=Resale&sizeStep=above-10-acres&minPrice=5",
+    )).toBe("/below-1-acre-farmlands-for-resale-in-tiruppur?minPrice=5");
   });
 
   it("does nothing when the city is unchanged (any casing)", () => {

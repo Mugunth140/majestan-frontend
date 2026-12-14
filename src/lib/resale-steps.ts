@@ -53,8 +53,9 @@ export function findSizeStep(apiType: string, key: string): SizeStep | null {
 }
 
 /**
- * Size step a listing is filtered by. Only resale pages use steps: the slug's
- * step wins over a `?sizeStep=` that is valid for the type.
+ * Size step a listing is filtered by. Only resale pages use steps. A slug
+ * step (any kind) wins over `?sizeStep=`; BHK steps travel as bedrooms, so
+ * they yield "". Without a slug step, a query step valid for the type is used.
  */
 export function resaleSizeStep(
   apiType: string,
@@ -63,6 +64,9 @@ export function resaleSizeStep(
   queryStep: string | null | undefined
 ): string {
   if (!isResale) return "";
-  if (slugStep) return slugStep;
+  if (slugStep) {
+    const step = findSizeStep(apiType, slugStep);
+    return step && step.kind !== "bhk" ? step.key : "";
+  }
   return queryStep && findSizeStep(apiType, queryStep) ? queryStep : "";
 }

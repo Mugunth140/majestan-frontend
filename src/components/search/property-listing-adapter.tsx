@@ -25,10 +25,12 @@ import { PropertyEnquiryActions, type EnquiryPropertyRef } from "@/components/si
 import {
   PROPERTY_TYPES,
   buildPseoSlug,
+  buildResaleSlug,
   toLocationSlug,
   BEDROOM_PROPERTY_TYPE_SLUGS,
   type PropertyTypeSlug,
 } from "@/lib/seo-urls";
+import { findSizeStep, resaleSizeStep } from "@/lib/resale-steps";
 import { PropertySearchFilters, type FilterValues } from "./PropertySearchFilters";
 import type { ListingAdapter } from "./listing-adapter";
 import { formatLocationLine } from "@/lib/location-display";
@@ -474,7 +476,7 @@ export function isRentListing(posttype: unknown): boolean {
 
 // priority: the first card's photo is usually the LCP element, so it loads
 // eagerly with high fetch priority instead of lazily.
-function PropertyListingCard({ item, priority = false }: { item: PropertySearchItem; priority?: boolean }) {
+export function PropertyListingCard({ item, priority = false }: { item: PropertySearchItem; priority?: boolean }) {
   const router = useRouter();
   const detailPath = getDetailPath(item);
   const photosPath = `${detailPath}/photos`;
@@ -741,7 +743,12 @@ export function createPropertyAdapter(init: {
   initialCity: string;
   initialLocality?: string;
   initialBedrooms?: number;
+  /** Set on `…-for-resale-in-…` pages: the slug pins the resale condition. */
+  initialCondition?: "Resale";
+  /** Non-BHK size step from a resale slug (BHK steps arrive as initialBedrooms). */
+  initialSizeStep?: string;
 }): ListingAdapter<FilterValues, PropertySearchItem> {
+  const isResale = init.initialCondition === "Resale";
   // Whole-city is always "" — the URL city ("coimbatore"), the context city
   // ("Coimbatore") and "" used to coexist, and the case-sensitive compare
   // turned "All of Coimbatore" into a /…-in-coimbatore-coimbatore 404.
@@ -761,7 +768,7 @@ export function createPropertyAdapter(init: {
   };
   const resetFilters: FilterValues = {
     keyword: "", propertyType: init.initialPropertyType, listingType: init.initialListingType, location: "",
-    minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "", furnishing: "", propertyAge: "", propertyCondition: "", possession: ""
+    minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "", furnishing: "", propertyAge: "", propertyCondition: "", possession: "", sizeStep: ""
   };
 
   return {
@@ -771,7 +778,8 @@ export function createPropertyAdapter(init: {
 
     fetchItems: async ({ filters, sort, page }) => {
       return searchProperties({
-        includeProjects: true,
+        // Resale pages never mix in projects.
+        includeProjects: !isResale,
         city: init.initialCity,
         listingType: filters.listingType,
         propertyType: filters.propertyType,
@@ -787,6 +795,7 @@ export function createPropertyAdapter(init: {
         propertyAge: filters.propertyAge,
         propertyCondition: filters.listingType === "Sell" ? filters.propertyCondition : undefined,
         possession: filters.listingType === "Sell" ? filters.possession : undefined,
+        sizeStep: filters.sizeStep || undefined,
         sort,
         page,
         limit: 12,
@@ -811,7 +820,8 @@ export function createPropertyAdapter(init: {
     renderActiveChips: (filters, onChange) => {
       const FURNISHING_LABELS: Record<string, string> = { furnished: "Furnished", semi: "Semi-Furnished", unfurnished: "Unfurnished" };
       const AGE_LABELS: Record<string, string> = { new: "New", "1-5": "1–5 Years", "5-10": "5–10 Years", "10+": "10+ Years" };
-      if (!(filters.keyword || filters.minPrice || filters.maxPrice || filters.minArea || filters.maxArea || filters.bedrooms || filters.facing || filters.furnishing || filters.propertyAge || filters.propertyCondition || (filters.listingType === "Sell" && filters.possession))) return null;
+      const sizeStepLabel = filters.sizeStep ? findSizeStep(filters.propertyType, filters.sizeStep)?.label : undefined;
+      if (!(filters.keyword || filters.minPrice || filters.maxPrice || filters.minArea || filters.maxArea || filters.bedrooms || filters.facing || filters.furnishing || filters.propertyAge || filters.propertyCondition || (filters.listingType === "Sell" && filters.possession) || sizeStepLabel)) return null;
       return (
         <div className="bg-white! rounded-2xl! shadow-sm! border! border-gray-200/60! p-5!">
           <h3 className="text-[11px]! font-bold! text-gray-500! uppercase! tracking-wider! mb-2!">Active Filters</h3>
@@ -828,6 +838,13 @@ export function createPropertyAdapter(init: {
                 onClick={() => onChange({ ...filters, possession: "" })}
                 className="inline-flex! items-center! gap-1.5! bg-[#1645bf]/10! text-[#1645bf]! px-2.5! py-1! rounded-md! text-xs! font-bold! cursor-pointer!">
                 {POSSESSION_LABELS[filters.possession]}<X className="w-3! h-3!" aria-hidden="true" />
+              </button>
+            )}
+            {sizeStepLabel && (
+              <button type="button" aria-label={`Clear ${sizeStepLabel} filter`}
+                onClick={() => onChange({ ...filters, sizeStep: "" })}
+                className="inline-flex! items-center! gap-1.5! bg-[#1645bf]/10! text-[#1645bf]! px-2.5! py-1! rounded-md! text-xs! font-bold! cursor-pointer!">
+                {sizeStepLabel}<X className="w-3! h-3!" aria-hidden="true" />
               </button>
             )}
             {filters.keyword && (
@@ -932,6 +949,7 @@ export function createPropertyAdapter(init: {
       if (filters.propertyAge) params.set("propertyAge", filters.propertyAge);
       if (filters.listingType === "Sell" && ["New", "Resale"].includes(filters.propertyCondition)) params.set("propertyCondition", filters.propertyCondition);
       if (filters.listingType === "Sell" && POSSESSION_LABELS[filters.possession]) params.set("possession", filters.possession);
+      if (filters.listingType === "Sell" && filters.sizeStep && findSizeStep(filters.propertyType, filters.sizeStep)) params.set("sizeStep", filters.sizeStep);
       if (sort) params.set("sort", sort);
 
       // Check if any PSEO-defining axis changed (listingType, propertyType, or
@@ -952,14 +970,17 @@ export function createPropertyAdapter(init: {
 
         // Only include bedrooms in the URL if this is a BHK-supporting type
         // and bedrooms is set. Bedrooms as a user filter appends as a query param.
+        // A resale page stays on resale URLs while the resale filter is on.
         const url =
           "/" +
-          buildPseoSlug(
-            filters.listingType as "Sell" | "Rent",
-            ptSlug,
-            init.initialCity,
-            newLocality || undefined
-          );
+          (isResale && filters.listingType === "Sell" && filters.propertyCondition === "Resale" && ptSlug !== "coworking"
+            ? buildResaleSlug(ptSlug, init.initialCity, newLocality || undefined)
+            : buildPseoSlug(
+                filters.listingType as "Sell" | "Rent",
+                ptSlug,
+                init.initialCity,
+                newLocality || undefined
+              ));
 
         // If the user also has a bedrooms filter set, keep it as a query param
         // (not in the PSEO slug) since it wasn't part of the base PSEO definition.
@@ -989,8 +1010,9 @@ export function createPropertyAdapter(init: {
       facing: searchParams.get("facing") || "",
       furnishing: searchParams.get("furnishing") || "",
       propertyAge: searchParams.get("propertyAge") || "",
-      propertyCondition: init.initialListingType === "Sell" && ["New", "Resale"].includes(searchParams.get("propertyCondition") || "") ? searchParams.get("propertyCondition")! : "",
+      propertyCondition: isResale ? "Resale" : init.initialListingType === "Sell" && ["New", "Resale"].includes(searchParams.get("propertyCondition") || "") ? searchParams.get("propertyCondition")! : "",
       possession: init.initialListingType === "Sell" && POSSESSION_LABELS[searchParams.get("possession") || ""] ? searchParams.get("possession")! : "",
+      sizeStep: resaleSizeStep(init.initialPropertyType, isResale, init.initialSizeStep, searchParams.get("sizeStep")),
     }),
   };
 }

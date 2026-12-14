@@ -20,7 +20,7 @@ afterEach(cleanup);
 const propertyFilters: FilterValues = {
   keyword: "", propertyType: "apartment", listingType: "Sell", location: "Coimbatore",
   minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "",
-  furnishing: "", propertyAge: "", propertyCondition: "", possession: "",
+  furnishing: "", propertyAge: "", propertyCondition: "", possession: "", sizeStep: "",
 };
 
 describe.each(["properties", "projects"])("Sub-locality search for %s", (kind) => {

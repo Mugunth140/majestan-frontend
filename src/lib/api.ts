@@ -239,6 +239,8 @@ export type PropertySearchParams = {
   propertyAge?: string;
   propertyCondition?: string;
   possession?: string;
+  /** Resale size step key, e.g. "2-bhk", "below-3-cents" (resale pages only). */
+  sizeStep?: string;
   sort?: string;
   page?: number;
   limit?: number;
@@ -352,6 +354,7 @@ export async function searchProperties(
   if (condition && listingType !== "Rent") query.set("propertyCondition", condition);
   const possession = searchChoice(params.possession, ["ready_to_move", "under_construction"]);
   if (possession && listingType !== "Rent") query.set("possession", possession);
+  if (params.sizeStep && listingType !== "Rent") query.set("sizeStep", searchText(params.sizeStep, 32) ?? "");
   const sort = searchChoice(params.sort, ["low_to_high", "high_to_low", "Area_low_to_high", "Area_high_to_low"]);
   if (sort) query.set("sort", sort);
   if (params.page) query.set("page", String(searchPage(params.page)));

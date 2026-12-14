@@ -10,11 +10,12 @@ import { useLocationContext } from "@/contexts/LocationContext";
 import {
   PROPERTY_TYPES,
   buildPseoSlug,
+  buildResaleSlug,
   toLocationSlug,
   type PropertyTypeSlug,
 } from "@/lib/seo-urls";
 
-type AdapterInit = { initialListingType: "Sell" | "Rent"; initialPropertyType: string; initialCity: string; initialLocality?: string; initialBedrooms?: number };
+type AdapterInit = { initialListingType: "Sell" | "Rent"; initialPropertyType: string; initialCity: string; initialLocality?: string; initialBedrooms?: number; initialCondition?: "Resale"; initialSizeStep?: string };
 
 /**
  * Where a listing page goes when the user picks another city in the navbar:
@@ -31,7 +32,11 @@ export function cityChangeHref(init: AdapterInit, nextCity: string, search: stri
   params.delete("page");
   params.delete("location");
   const qs = params.toString();
-  const path = "/" + buildPseoSlug(init.initialListingType, ptSlug, nextCity, undefined, init.initialBedrooms);
+  const path =
+    "/" +
+    (init.initialCondition === "Resale"
+      ? buildResaleSlug(ptSlug, nextCity, undefined, init.initialSizeStep ?? (init.initialBedrooms ? `${init.initialBedrooms}-bhk` : undefined))
+      : buildPseoSlug(init.initialListingType, ptSlug, nextCity, undefined, init.initialBedrooms));
   return qs ? `${path}?${qs}` : path;
 }
 
@@ -43,7 +48,7 @@ export function PropertyListingShell({ adapterInit, initialFilters, initialData,
   cachedPath?: string;
 }) {
   const adapter = useMemo(() => createPropertyAdapter(adapterInit),
-    [adapterInit.initialListingType, adapterInit.initialPropertyType, adapterInit.initialCity, adapterInit.initialLocality, adapterInit.initialBedrooms]);
+    [adapterInit.initialListingType, adapterInit.initialPropertyType, adapterInit.initialCity, adapterInit.initialLocality, adapterInit.initialBedrooms, adapterInit.initialCondition, adapterInit.initialSizeStep]);
 
   const router = useRouter();
   const { adoptCity, isLoadingCities } = useLocationContext();
@@ -57,12 +62,12 @@ export function PropertyListingShell({ adapterInit, initialFilters, initialData,
 
   // A navbar pick fires "majestan-location-changed" (adoptCity does not), so
   // a stored city can never bounce a visitor off a shared link.
-  const { initialListingType, initialPropertyType, initialCity, initialBedrooms } = adapterInit;
+  const { initialListingType, initialPropertyType, initialCity, initialBedrooms, initialCondition, initialSizeStep } = adapterInit;
   useEffect(() => {
     const onCityChange = (event: Event) => {
       const nextCity = (event as CustomEvent<string>).detail;
       const href = cityChangeHref(
-        { initialListingType, initialPropertyType, initialCity, initialBedrooms },
+        { initialListingType, initialPropertyType, initialCity, initialBedrooms, initialCondition, initialSizeStep },
         nextCity,
         // Read at pick time: this shell may be rendered from the cache.
         window.location.search,
@@ -71,7 +76,7 @@ export function PropertyListingShell({ adapterInit, initialFilters, initialData,
     };
     window.addEventListener("majestan-location-changed", onCityChange);
     return () => window.removeEventListener("majestan-location-changed", onCityChange);
-  }, [router, initialListingType, initialPropertyType, initialCity, initialBedrooms]);
+  }, [router, initialListingType, initialPropertyType, initialCity, initialBedrooms, initialCondition, initialSizeStep]);
 
   return cachedPath ? (
     <CachedListingShell

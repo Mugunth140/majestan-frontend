@@ -43,7 +43,9 @@ import { PropertyListingShell } from "@/components/search/PropertyListingShell";
 import { listingRenderMode } from "@/lib/listing-render-mode";
 import { ListingShellSkeleton } from "@/components/search/ListingPage";
 import type { FilterValues } from "@/components/search/PropertySearchFilters";
-import { searchProperties } from "@/lib/api";
+import { searchProperties, type PropertySearchParams } from "@/lib/api";
+import { findSizeStep, resaleSizeStep } from "@/lib/resale-steps";
+import { loadResaleFallback, ResaleFallbackSection, type ResaleFallback } from "./resale-fallback";
 import {
   getProjectBySlugUrl,
   ProjectApiError,
@@ -743,7 +745,15 @@ async function PseoListingSection({
     const qBedrooms = qsFirst(query.bedrooms);
     const qLocation = qsFirst(query.location);
     const conditionParam = qsFirst(query.propertyCondition);
-    const propertyCondition = pseo.listingType === "Sell" && ["New", "Resale"].includes(conditionParam) ? conditionParam : "";
+    // Resale pages: the slug's condition and size step override the query.
+    const isResale = pseo.condition === "Resale";
+    const propertyCondition = isResale
+      ? "Resale"
+      : pseo.listingType === "Sell" && ["New", "Resale"].includes(conditionParam) ? conditionParam : "";
+    const slugStep = pseo.sizeStep ? findSizeStep(pseo.propertyType, pseo.sizeStep) : null;
+    // BHK steps travel as bedrooms (pseo.bedrooms); other steps as sizeStep.
+    const slugSizeStep = slugStep && slugStep.kind !== "bhk" ? slugStep.key : undefined;
+    const sizeStep = resaleSizeStep(pseo.propertyType, isResale, slugSizeStep, qsFirst(query.sizeStep));
     const possessionParam = qsFirst(query.possession);
     const possession = pseo.listingType === "Sell" && ["ready_to_move", "under_construction"].includes(possessionParam) ? possessionParam : "";
     const qSort = qsFirst(query.sort);
@@ -759,30 +769,32 @@ async function PseoListingSection({
     const seedBedrooms =
       qBedrooms || (pseo.bedrooms != null ? String(pseo.bedrooms) : "");
 
+    const seedParams: PropertySearchParams = {
+      includeProjects: !isResale,
+      listingType: pseo.listingType,
+      propertyType: pseo.propertyType,
+      location: seedLocation,
+      city: pseo.city,
+      propertyName: qOrUndef(qsFirst(query.keyword)),
+      minPrice: qOrUndef(qsFirst(query.minPrice)),
+      maxPrice: qOrUndef(qsFirst(query.maxPrice)),
+      minArea: qOrUndef(qsFirst(query.minArea)),
+      maxArea: qOrUndef(qsFirst(query.maxArea)),
+      bedrooms: seedBedrooms || undefined,
+      facing: qOrUndef(qsFirst(query.facing)),
+      furnishing: qOrUndef(qsFirst(query.furnishing)),
+      propertyAge: qOrUndef(qsFirst(query.propertyAge)),
+      propertyCondition: propertyCondition || undefined,
+      possession: possession || undefined,
+      sizeStep: sizeStep || undefined,
+      sort: qSort || undefined,
+      page: qPage,
+      limit: 12,
+    };
     let initialData = null;
     try {
       initialData = await searchProperties(
-        {
-          includeProjects: true,
-          listingType: pseo.listingType,
-          propertyType: pseo.propertyType,
-          location: seedLocation,
-          city: pseo.city,
-          propertyName: qOrUndef(qsFirst(query.keyword)),
-          minPrice: qOrUndef(qsFirst(query.minPrice)),
-          maxPrice: qOrUndef(qsFirst(query.maxPrice)),
-          minArea: qOrUndef(qsFirst(query.minArea)),
-          maxArea: qOrUndef(qsFirst(query.maxArea)),
-          bedrooms: seedBedrooms || undefined,
-          facing: qOrUndef(qsFirst(query.facing)),
-          furnishing: qOrUndef(qsFirst(query.furnishing)),
-          propertyAge: qOrUndef(qsFirst(query.propertyAge)),
-          propertyCondition: propertyCondition || undefined,
-          possession: possession || undefined,
-          sort: qSort || undefined,
-          page: qPage,
-          limit: 12,
-        },
+        seedParams,
         undefined, // no ISR tags (avoids 429 via fetch deduplication)
         300, // time-based ISR: revalidate every 5 min (matches page revalidate)
       );
@@ -800,8 +812,20 @@ async function PseoListingSection({
     const subLabel = canonicalSubloc
       ? canonicalSubloc.replace(/-/g, " ")
       : undefined;
-    const listingWord = pseo.listingType === "Rent" ? "for Rent" : "for Sale";
-    const bhkPart = pseo.bedrooms ? `${pseo.bedrooms} BHK ` : "";
+    const listingWord = isResale ? "for Resale" : pseo.listingType === "Rent" ? "for Rent" : "for Sale";
+    const bhkPart = slugStep ? `${slugStep.label} ` : pseo.bedrooms ? `${pseo.bedrooms} BHK ` : "";
+
+    // Empty resale page (stays live, noindex from the SEO engine): show the
+    // nearest resale stock and a link to the sale page.
+    let resaleFallback: ResaleFallback | null = null;
+    if (isResale && initialData && initialData.total === 0) {
+      resaleFallback = await loadResaleFallback(
+        pseo,
+        seedParams,
+        subLabel ? `${subLabel}, ${cityLabel}` : cityLabel,
+        300,
+      );
+    }
 
     const itemListJsonLd = {
       "@context": "https://schema.org",
@@ -832,6 +856,7 @@ async function PseoListingSection({
       propertyAge: qsFirst(query.propertyAge),
       propertyCondition,
       possession,
+      sizeStep,
     };
 
     return (
@@ -845,6 +870,8 @@ async function PseoListingSection({
                 initialCity: pseo.city || "coimbatore",
                 initialLocality: canonicalSubloc,
                 initialBedrooms: pseo.bedrooms,
+                initialCondition: pseo.condition,
+                initialSizeStep: slugSizeStep,
               }}
               initialFilters={pseoInitialFilters}
               initialData={initialData}
@@ -852,6 +879,7 @@ async function PseoListingSection({
             />
           </Suspense>
         </SeoHeadingProvider>
+        {resaleFallback && <ResaleFallbackSection {...resaleFallback} />}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

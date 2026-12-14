@@ -9,7 +9,7 @@ vi.mock("@/lib/api", () => ({ searchProperties: vi.fn(), getHomePageData: vi.fn(
 const base: FilterValues = {
   keyword: "", propertyType: "", listingType: "Sell", location: "",
   minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "",
-  furnishing: "", propertyAge: "", propertyCondition: "", possession: "",
+  furnishing: "", propertyAge: "", propertyCondition: "", possession: "", sizeStep: "",
 };
 const sync = (init: Parameters<typeof createPropertyAdapter>[0], filters: Partial<FilterValues>, pathname: string) =>
   createPropertyAdapter(init).syncUrl({
@@ -51,6 +51,13 @@ describe("navbar city change on a listing page", () => {
       { initialListingType: "Rent", initialPropertyType: "apartment", initialCity: "coimbatore", initialLocality: "Peelamedu", initialBedrooms: 2 },
       "Tiruppur", "minPrice=5&page=3&location=Peelamedu",
     )).toBe("/2-bhk-apartments-for-rent-in-tiruppur?minPrice=5");
+  });
+
+  it("keeps a resale page on the resale URL with its size step", () => {
+    expect(cityChangeHref(
+      { initialListingType: "Sell", initialPropertyType: "farmland", initialCity: "coimbatore", initialCondition: "Resale", initialSizeStep: "below-1-acre" },
+      "Tiruppur", "",
+    )).toBe("/below-1-acre-farmlands-for-resale-in-tiruppur");
   });
 
   it("does nothing when the city is unchanged (any casing)", () => {

@@ -24,6 +24,8 @@ export type FilterValues = {
   propertyCondition: string;
   /** Construction status: "ready_to_move" | "under_construction" (sale only). */
   possession: string;
+  /** Resale size step key (resale pages only), e.g. "1-acre-to-2-acres". */
+  sizeStep: string;
 };
 
 export type PropertySearchFiltersProps = {
@@ -128,7 +130,7 @@ export function PropertySearchFilters({
 
   const updateFilter = (key: keyof FilterValues, value: string) => {
     onChange({ ...values, ...textFields, [key]: value,
-      ...(key === "listingType" && value === "Rent" ? { propertyCondition: "", possession: "" } : {}),
+      ...(key === "listingType" && value === "Rent" ? { propertyCondition: "", possession: "", sizeStep: "" } : {}),
     });
   };
 

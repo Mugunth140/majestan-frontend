@@ -51,3 +51,18 @@ export function sizeStepsFor(apiType: string): SizeStep[] {
 export function findSizeStep(apiType: string, key: string): SizeStep | null {
   return sizeStepsFor(apiType).find((s) => s.key === key) ?? null;
 }
+
+/**
+ * Size step a listing is filtered by. Only resale pages use steps: the slug's
+ * step wins over a `?sizeStep=` that is valid for the type.
+ */
+export function resaleSizeStep(
+  apiType: string,
+  isResale: boolean,
+  slugStep: string | undefined,
+  queryStep: string | null | undefined
+): string {
+  if (!isResale) return "";
+  if (slugStep) return slugStep;
+  return queryStep && findSizeStep(apiType, queryStep) ? queryStep : "";
+}

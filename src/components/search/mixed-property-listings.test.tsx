@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { createPropertyAdapter } from "./property-listing-adapter";
 import { ProjectListingCard } from "../projects/ProjectListingCard";
 import { searchProperties, type PropertySearchItem } from "@/lib/api";
@@ -92,5 +93,47 @@ describe("Property condition in listing requests and URLs", () => {
     await listing.fetchItems({ filters: { ...listing.resetFilters, propertyCondition: "Resale" }, sort: "", page: 1 });
     expect(new URL(fetcher.mock.calls[0][0], "http://localhost").searchParams.has("propertyCondition")).toBe(false);
     expect(listing.syncUrl({ filters: { ...listing.resetFilters, propertyCondition: "Resale" }, sort: "", pathname: "/apartments-for-rent-in-coimbatore", searchParams: new URLSearchParams() })).not.toContain("propertyCondition");
+  });
+});
+
+describe("Resale pages and size steps", () => {
+  const resale = (initialPropertyType = "apartment", initialSizeStep?: string) =>
+    createPropertyAdapter({ initialListingType: "Sell", initialPropertyType, initialCity: "Coimbatore", initialCondition: "Resale", initialSizeStep });
+
+  it("keeps a valid sizeStep from the URL and seeds the resale condition from the slug", () => {
+    expect(resale().filtersFromParams(new URLSearchParams("sizeStep=2-bhk"))).toMatchObject({ sizeStep: "2-bhk", propertyCondition: "Resale" });
+    expect(resale().filtersFromParams(new URLSearchParams("sizeStep=below-3-cents&propertyCondition=New"))).toMatchObject({ sizeStep: "", propertyCondition: "Resale" });
+    expect(resale("farmland", "1-acre-to-2-acres").filtersFromParams(new URLSearchParams("sizeStep=above-10-acres"))).toMatchObject({ sizeStep: "1-acre-to-2-acres" });
+    expect(resale().resetFilters.sizeStep).toBe("");
+  });
+
+  it("sends sizeStep and the resale condition without projects", async () => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0, limit: 12 }) });
+    vi.stubGlobal("fetch", fetcher);
+    const listing = resale("farmland", "1-acre-to-2-acres");
+    const filters = { ...listing.resetFilters, ...listing.filtersFromParams(new URLSearchParams()) };
+    await listing.fetchItems({ filters, sort: "", page: 1 });
+    const params = new URL(fetcher.mock.calls[0][0], "http://localhost").searchParams;
+    expect(params.get("sizeStep")).toBe("1-acre-to-2-acres");
+    expect(params.get("propertyCondition")).toBe("Resale");
+    expect(params.has("includeProjects")).toBe(false);
+  });
+
+  it("shows the step label as a clearable chip", () => {
+    const listing = resale("farmland", "1-acre-to-2-acres");
+    const onChange = vi.fn();
+    const filters = { ...listing.resetFilters, ...listing.filtersFromParams(new URLSearchParams()) };
+    const html = renderToStaticMarkup(listing.renderActiveChips!(filters, onChange) as ReactElement);
+    expect(html).toContain("1–2 Acre");
+  });
+
+  it("ignores sizeStep on sale pages", async () => {
+    expect(adapter().filtersFromParams(new URLSearchParams("sizeStep=2-bhk"))).toMatchObject({ sizeStep: "" });
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ items: [], total: 0, limit: 12 }) });
+    vi.stubGlobal("fetch", fetcher);
+    await adapter().fetchItems({ filters: adapter().resetFilters, sort: "", page: 1 });
+    const params = new URL(fetcher.mock.calls[0][0], "http://localhost").searchParams;
+    expect(params.has("sizeStep")).toBe(false);
+    expect(params.get("includeProjects")).toBe("true");
   });
 });

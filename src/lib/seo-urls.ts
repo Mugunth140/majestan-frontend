@@ -1,4 +1,5 @@
 // src/lib/seo-urls.ts
+import { sizeStepsFor } from "./resale-steps";
 
 export const LISTING_TYPES = {
   SELL: "for-sale",
@@ -15,6 +16,7 @@ export const PROPERTY_TYPES = {
   "independent-houses": { apiValue: "individual_portion", label: "Individual Houses" },
   "individual-portions": { apiValue: "portion", label: "Individual Portions" },
   plots: { apiValue: "plot", label: "Plots" },
+  "farm-houses": { apiValue: "farm_house", label: "Farm Houses" },
   farmlands: { apiValue: "farmland", label: "Farmlands" },
   "commercial-spaces": { apiValue: "commercial", label: "Commercial Spaces" },
   "industrial-spaces": { apiValue: "industrial", label: "Industrial Spaces" },
@@ -30,6 +32,7 @@ export const BEDROOM_PROPERTY_TYPE_SLUGS: PropertyTypeSlug[] = [
   "villas",
   "independent-houses",
   "individual-portions",
+  "farm-houses",
 ];
 
 // BHK options for PSEO page generation (1-BHK excluded from indexable PSEO pages)
@@ -118,6 +121,73 @@ export function buildPseoSlug(
   return `${bhkPrefix}${propertyTypeSlug}-${listingWord}-in-${locationSuffix}`;
 }
 
+/**
+ * Builds a resale PSEO slug (no leading slash), e.g.
+ * "2-bhk-apartments-for-resale-in-saravanampatti-coimbatore".
+ */
+export function buildResaleSlug(
+  typeSlug: PropertyTypeSlug,
+  city: string,
+  locality?: string,
+  sizeStep?: string
+): string {
+  const citySlug = toLocationSlug(city);
+  const subSlug = locality ? toLocationSlug(locality) : "";
+  const loc = subSlug ? `${subSlug}-${citySlug}` : citySlug;
+  return `${sizeStep ? `${sizeStep}-` : ""}${typeSlug}-for-resale-in-${loc}`;
+}
+
+function splitLocation(locationPart: string): { city: string; sublocation?: string } | null {
+  if (!locationPart) return null;
+  const tokens = locationPart.split("-");
+  return {
+    city: tokens[tokens.length - 1],
+    sublocation: tokens.length > 1 ? tokens.slice(0, -1).join("-") : undefined,
+  };
+}
+
+function parseResaleSlug(s: string, idx: number): ParsedPseoSlug | null {
+  const prefix = s.slice(0, idx);
+  const loc = splitLocation(s.slice(idx + "-for-resale-in-".length));
+  if (!loc) return null;
+
+  let ptSlug = prefix;
+  let sizeStep: string | undefined;
+  let bedrooms: number | undefined;
+  if (!(prefix in PROPERTY_TYPES)) {
+    // Size prefix: longest step key valid for the type that follows it.
+    let best: { key: string; slug: string; kind: string } | null = null;
+    for (const [slug, entry] of Object.entries(PROPERTY_TYPES)) {
+      for (const step of sizeStepsFor(entry.apiValue)) {
+        if (
+          prefix === `${step.key}-${slug}` &&
+          (!best || step.key.length > best.key.length)
+        ) {
+          best = { key: step.key, slug, kind: step.kind };
+        }
+      }
+    }
+    if (!best) return null;
+    ptSlug = best.slug;
+    sizeStep = best.key;
+    if (best.kind === "bhk") bedrooms = parseInt(best.key, 10);
+  }
+  const ptEntry = PROPERTY_TYPES[ptSlug as PropertyTypeSlug];
+  if (!ptEntry || ptSlug === "coworking") return null;
+
+  return {
+    listingType: "Sell",
+    condition: "Resale",
+    propertyType: ptEntry.apiValue,
+    propertyTypeSlug: ptSlug as PropertyTypeSlug,
+    propertyLabel: ptEntry.label,
+    city: loc.city,
+    sublocation: loc.sublocation,
+    bedrooms,
+    sizeStep,
+  };
+}
+
 export type ParsedPseoSlug = {
   listingType: "Sell" | "Rent";
   propertyType: string;       // DB API value e.g. "apartment"
@@ -126,6 +196,8 @@ export type ParsedPseoSlug = {
   city: string;               // e.g. "coimbatore"
   sublocation?: string;       // e.g. "saravanampatti" (slug form)
   bedrooms?: number;
+  condition?: "Resale";       // resale pages only (listingType stays "Sell")
+  sizeStep?: string;          // resale size step key e.g. "2-bhk", "below-3-cents"
 };
 
 /**
@@ -137,6 +209,9 @@ export type ParsedPseoSlug = {
 export function parsePseoSlug(slug: string): ParsedPseoSlug | null {
   if (!slug) return null;
   const s = slug.toLowerCase().trim();
+
+  const resaleIdx = s.indexOf("-for-resale-in-");
+  if (resaleIdx !== -1) return parseResaleSlug(s, resaleIdx);
 
   // 1. Extract optional BHK prefix: "N-bhk-..."
   let rest = s;

@@ -29,3 +29,50 @@ describe("decodeRouteSegment", () => {
     expect(decodeRouteSegment("bad%E0%A4%A-ap001")).toBe("bad%E0%A4%A-ap001");
   });
 });
+
+import { buildResaleSlug, parsePseoSlug } from "./seo-urls";
+
+describe("parsePseoSlug resale", () => {
+  it("parses plain resale", () => {
+    expect(parsePseoSlug("apartments-for-resale-in-coimbatore")).toEqual({
+      listingType: "Sell", condition: "Resale", propertyType: "apartment",
+      propertyTypeSlug: "apartments", propertyLabel: "Apartments", city: "coimbatore",
+      sublocation: undefined, bedrooms: undefined, sizeStep: undefined,
+    });
+  });
+  it("parses bhk step with locality", () => {
+    const p = parsePseoSlug("2-bhk-apartments-for-resale-in-saravanampatti-coimbatore");
+    expect(p).toMatchObject({ bedrooms: 2, sizeStep: "2-bhk", sublocation: "saravanampatti", condition: "Resale" });
+  });
+  it("size prefix with multi-word locality", () => {
+    const p = parsePseoSlug("1000-sq-ft-to-2000-sq-ft-commercial-spaces-for-resale-in-rs-puram-coimbatore");
+    expect(p).toMatchObject({ sizeStep: "1000-sq-ft-to-2000-sq-ft", sublocation: "rs-puram", city: "coimbatore", propertyType: "commercial" });
+    expect(p?.bedrooms).toBeUndefined();
+  });
+  it("parses acres and farm houses", () => {
+    expect(parsePseoSlug("above-10-acres-farmlands-for-resale-in-coimbatore")?.sizeStep).toBe("above-10-acres");
+    expect(parsePseoSlug("3-bhk-farm-houses-for-resale-in-coimbatore")).toMatchObject({ propertyType: "farm_house", bedrooms: 3 });
+  });
+  it.each([
+    "2-bhk-plots-for-resale-in-coimbatore",
+    "below-3-cents-apartments-for-resale-in-coimbatore",
+    "coworking-for-resale-in-coimbatore",
+    "below-3-cents-plots-for-sale-in-coimbatore",
+    "properties-for-resale-in-",
+  ])("rejects %s", (s) => expect(parsePseoSlug(s)).toBeNull());
+  it("sale and rent slugs unchanged", () => {
+    const p = parsePseoSlug("4-bhk-villas-for-sale-in-coimbatore")!;
+    expect(p.bedrooms).toBe(4);
+    expect("condition" in p).toBe(false);
+    expect("sizeStep" in p).toBe(false);
+    expect("condition" in parsePseoSlug("apartments-for-rent-in-coimbatore")!).toBe(false);
+  });
+});
+
+describe("buildResaleSlug", () => {
+  it("builds with size and locality", () => {
+    expect(buildResaleSlug("farmlands", "coimbatore", "thondamuthur", "1-acre-to-2-acres"))
+      .toBe("1-acre-to-2-acres-farmlands-for-resale-in-thondamuthur-coimbatore");
+    expect(buildResaleSlug("apartments", "Coimbatore")).toBe("apartments-for-resale-in-coimbatore");
+  });
+});

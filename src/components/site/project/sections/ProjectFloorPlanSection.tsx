@@ -40,6 +40,7 @@ import {
 } from "@/components/site/project/FloorPlanLightbox";
 import { CompactSummaryBody } from "@/components/site/project/configuration-parts";
 import { StatusChip } from "@/components/site/project/configuration-parts";
+import { displayUnitStatus } from "@/lib/inventory-availability";
 
 /**
  * Configurations and floor plans on one page. The overview shows a card per
@@ -278,7 +279,7 @@ function UnitCard({
           {area && (
             <p className="text-sm! text-gray-500! tabular-nums!">{area}</p>
           )}
-          <StatusChip status={unit.status} />
+          <StatusChip status={displayUnitStatus(project.status, unit.status)} />
         </div>
       </header>
 

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PropertyEnquiryActions } from "./PropertyEnquiryActions";
 import { useUserAuthStore } from "@/store/userAuthStore";
+import { OFF_MARKET_ENQUIRY_NOTE } from "@/lib/inventory-availability";
 
 vi.mock("@/lib/api", () => ({ createPropertyEnquiry: vi.fn() }));
 
@@ -116,9 +117,73 @@ describe("PropertyEnquiryActions", () => {
   });
 });
 
-it.each([['booked', 'Sold Out'], ['sold', 'Sold Out'], ['unavailable', 'Sold Out'], ['rented', 'Sold Out']])('shows %s in place of enquiry actions', (status, label) => {
-  render(<PropertyEnquiryActions property={{...PROP, status}} />);
-  expect(screen.getByRole('status')).toHaveTextContent(label);
-  expect(screen.queryByRole('button', {name: /enquire now/i})).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', {name: /schedule visit/i})).not.toBeInTheDocument();
+describe("off-market properties", () => {
+  it.each(["booked", "sold", "unavailable", "rented", "archived"])(
+    "replaces the actions for %s with a no-longer-active notice and one enquiry",
+    (status) => {
+      render(<PropertyEnquiryActions property={{ ...PROP, status }} />);
+      expect(screen.getByRole("status")).toHaveTextContent("This listing is no longer active.");
+      expect(screen.getByRole("status")).toHaveTextContent(/similar properties that are still available/i);
+      expect(screen.getAllByRole("button", { name: /enquire now/i })).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: /schedule visit/i })).not.toBeInTheDocument();
+    },
+  );
+
+  it("sends logged-out visitors straight to sign-in", async () => {
+    const user = userEvent.setup();
+    render(<PropertyEnquiryActions property={{ ...PROP, status: "sold" }} />);
+    await user.click(screen.getByRole("button", { name: /enquire now/i }));
+    expect(await screen.findByRole("dialog", { name: /welcome back/i })).toBeInTheDocument();
+  });
+
+  it("submits an enquiry on the original listing tagged as wanting alternatives", async () => {
+    const user = userEvent.setup();
+    useUserAuthStore.setState({
+      token: "tok",
+      isAuthenticated: true,
+      user: { id: 7, name: "Rahul", email: "", phone: "9876543210", role: "user" },
+    });
+    vi.mocked(createPropertyEnquiry).mockResolvedValue({ id: 90, submitted: true });
+    render(<PropertyEnquiryActions property={{ ...PROP, status: "rented" }} />);
+    await user.click(screen.getByRole("button", { name: /enquire now/i }));
+    await user.click(await screen.findByRole("button", { name: /submit enquiry/i }));
+    expect(createPropertyEnquiry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        propertyId: 18,
+        propertyCode: "AP018",
+        slug: "some-villa-ap018",
+        intent: "enquiry",
+        message: OFF_MARKET_ENQUIRY_NOTE,
+      }),
+      "tok",
+    );
+    expect(await screen.findByText(/similar available options/i)).toBeInTheDocument();
+  });
+
+  it("never opens the visit dialog from an external visit request", async () => {
+    useUserAuthStore.setState({
+      token: "tok",
+      isAuthenticated: true,
+      user: { id: 7, name: "Rahul", email: "", phone: "9876543210", role: "user" },
+    });
+    render(<PropertyEnquiryActions property={{ ...PROP, status: "sold" }} hideTriggers externalOpen={{ intent: "visit", token: 1 }} />);
+    expect(await screen.findByRole("button", { name: /submit enquiry/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /book visit/i })).not.toBeInTheDocument();
+  });
+
+  it("leaves available listings with both actions and no alternatives note", async () => {
+    const user = userEvent.setup();
+    useUserAuthStore.setState({
+      token: "tok",
+      isAuthenticated: true,
+      user: { id: 7, name: "Rahul", email: "", phone: "9876543210", role: "user" },
+    });
+    vi.mocked(createPropertyEnquiry).mockResolvedValue({ id: 92, submitted: true });
+    render(<PropertyEnquiryActions property={{ ...PROP, status: "available" }} />);
+    expect(screen.getByRole("button", { name: /schedule visit/i })).toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /enquire now/i }));
+    await user.click(await screen.findByRole("button", { name: /submit enquiry/i }));
+    expect(vi.mocked(createPropertyEnquiry).mock.calls[0][0]).not.toHaveProperty("message");
+  });
 });

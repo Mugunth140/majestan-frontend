@@ -1,4 +1,5 @@
 import { CENT_TO_SQFT, formatINRRange } from "@/lib/api/projects";
+import { unitOnSale } from "@/lib/inventory-availability";
 import type { ProjectDetail, ProjectUnit } from "@/lib/api/projects";
 import {
   groupUnitsByConfiguration,
@@ -131,7 +132,8 @@ function areaOf(
 
 export function summarizeConfigurations(project: ProjectDetail): ConfigurationSummary[] {
   return groupUnitsByConfiguration(project).map((group) => {
-    const open = group.units.filter((u) => u.status === "available");
+    // A booked project has nothing on sale, whatever its units still say.
+    const open = group.units.filter((u) => unitOnSale(project.status, u.status));
     // Same rule as sellableUnits: quote the stock on sale, and fall back to
     // the whole group only when nothing is open.
     const sellable = open.length > 0 ? open : group.units;

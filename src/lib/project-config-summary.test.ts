@@ -196,6 +196,17 @@ describe("summarizeConfigurations", () => {
     expect(summary.availableCount).toBe(0);
   });
 
+  it("counts a booked project as sold out without changing its units' stored statuses", () => {
+    const units = [
+      unit({ id: 1, price: "6000000", status: "available" }),
+      unit({ id: 2, price: "7000000", status: "available" }),
+    ];
+    const [summary] = summarizeConfigurations(project({ status: "booked", units }));
+    expect(summary.availableCount).toBe(0);
+    expect(summary.priceLabel).toBe("₹60 L – 70 L");
+    expect(units.map((u) => u.status)).toEqual(["available", "available"]);
+  });
+
   it("says price on request when no unit in the group is priced", () => {
     const [summary] = summarizeConfigurations(project({ units: [unit({ price: null })] }));
     expect(summary.priceLabel).toBe("Price on request");

@@ -1,6 +1,6 @@
 "use client";
 
-import { inventoryAvailability } from "@/lib/inventory-availability";
+import { inventoryAvailability, OFF_MARKET_ENQUIRY_NOTE } from "@/lib/inventory-availability";
 import { InventoryAvailabilityNotice } from "@/components/site/shared/InventoryAvailabilityNotice";
 
 import { useEffect, useRef, useState } from "react";
@@ -69,6 +69,9 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
   const isAuthenticated = useUserAuthStore((s) => s.isAuthenticated);
   const authedUser = useUserAuthStore((s) => s.user);
   const token = useUserAuthStore((s) => s.token);
+  // Off-market (booked, sold): the page stays, visits close, and every
+  // entry point opens an enquiry for similar available projects.
+  const offMarket = Boolean(inventoryAvailability(project.status));
 
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingIntent, setPendingIntent] = useState<Intent | null>(null);
@@ -102,7 +105,8 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
     }
   }
 
-  function openIntent(which: Intent, withMessage?: string) {
+  function openIntent(requested: Intent, withMessage?: string) {
+    const which: Intent = offMarket ? "enquire" : requested;
     if (!useUserAuthStore.getState().isAuthenticated) {
       setPendingIntent(which);
       setPendingMessage(withMessage ?? "");
@@ -120,6 +124,7 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
 
   /** Flips the open dialog between enquiry and visit, keeping the contact details. */
   function switchIntent(which: Intent) {
+    if (offMarket) return;
     setStatus("idle");
     setErrorMsg("");
     setDialog(which);
@@ -137,7 +142,7 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
         setMessage(pendingMessage);
       }
       resumingExpiredSession.current = false;
-      setDialog(pendingIntent);
+      setDialog(offMarket ? "enquire" : pendingIntent);
       setPendingIntent(null);
       setPendingMessage("");
     }
@@ -153,19 +158,22 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
     }
   }, [editingName]);
 
-  // Sections elsewhere on the page open this same form with a pre-filled
-  // note (see enquiry-events.ts). Reads auth state imperatively so the
-  // once-subscribed handler never goes stale.
+  // Sections elsewhere on the detail page open this same form with a
+  // pre-filled note (see enquiry-events.ts). Only the page's own instance
+  // listens: listing cards (hideTriggers) open through externalOpen. The ref
+  // keeps the once-subscribed handler on the latest openIntent, so a project
+  // that goes off-market while mounted routes visits to an enquiry.
+  const openIntentRef = useRef(openIntent);
+  openIntentRef.current = openIntent;
   useEffect(() => {
+    if (hideTriggers) return;
     const onRequest = (event: Event) => {
       const detail = (event as CustomEvent<ProjectEnquireDetail>).detail ?? {};
-      openIntent(detail.intent ?? "enquire", detail.message ?? "");
+      openIntentRef.current(detail.intent ?? "enquire", detail.message ?? "");
     };
     window.addEventListener(PROJECT_ENQUIRE_EVENT, onRequest);
     return () => window.removeEventListener(PROJECT_ENQUIRE_EVENT, onRequest);
-    // intentional: subscribe once (openIntent reads auth store imperatively)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [hideTriggers]);
 
   // External open request from a parent with its own trigger button.
   // Each click carries a fresh token, so repeated clicks re-open reliably.
@@ -228,11 +236,14 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
       setStatus("error");
       return;
     }
+    if (offMarket && intent === "site_visit") return;
     if (intent === "site_visit" && (!isValidVisitDate(visitDate) || !visitSlot)) {
       setErrorMsg("Please pick a date and time slot.");
       setStatus("error");
       return;
     }
+    // An off-market lead keeps any section note after the alternatives note.
+    const note = [offMarket ? OFF_MARKET_ENQUIRY_NOTE : "", message.trim()].filter(Boolean).join("\n");
     setStatus("submitting");
     setErrorMsg("");
     try {
@@ -244,7 +255,7 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
           name: trimmedName,
           phone: normalized,
           ...(isRealEmail(authedUser?.email) ? { email: authedUser!.email } : {}),
-          ...(message.trim() ? { message: message.trim() } : {}),
+          ...(note ? { message: note } : {}),
           intent,
           ...(intent === "site_visit" ? { visitDate, visitSlot } : {}),
         },
@@ -303,12 +314,13 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
     </ContactDetailsSection>
   );
 
-  if (inventoryAvailability(project.status)) return hideTriggers ? null : <InventoryAvailabilityNotice status={project.status} />;
-
   return (
     <>
       {/* Trigger buttons */}
-      {!hideTriggers && (
+      {!hideTriggers && offMarket && (
+        <InventoryAvailabilityNotice status={project.status} kind="project" onEnquire={() => openIntent("enquire")} />
+      )}
+      {!hideTriggers && !offMarket && (
       <div data-enquiry-actions className="mt-4! flex! flex-col! gap-2.5!">
         <button
           onClick={() => openIntent("enquire")}
@@ -340,15 +352,21 @@ export function ProjectEnquiryActions({ project, hideTriggers, externalOpen }: P
             projectName={project.name}
             city={project.city}
             onClose={closeDialog}
-            onSwitch={status === "success" ? undefined : switchIntent}
+            onSwitch={status === "success" || offMarket ? undefined : switchIntent}
           >
             <AnimatePresence mode="wait" initial={false}>
               {status === "success" ? (
                 <SuccessState
                   name={name}
-                  message={dialog === "visit" ? "Your site visit is booked. We will confirm shortly." : "We will contact you shortly."}
+                  message={
+                    dialog === "visit"
+                      ? "Your site visit is booked. We will confirm shortly."
+                      : offMarket
+                        ? "We will contact you shortly with similar available options."
+                        : "We will contact you shortly."
+                  }
                 />
-              ) : dialog === "enquire" ? (
+              ) : dialog === "enquire" || offMarket ? (
                 <motion.div
                   key="enquire"
                   initial={{ opacity: 0, x: -12 }}

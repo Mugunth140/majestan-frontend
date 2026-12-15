@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProjectEnquiryActions } from "./ProjectEnquiryActions";
 import { PROJECT_ENQUIRE_EVENT } from "./enquiry-events";
 import { useUserAuthStore } from "@/store/userAuthStore";
+import { OFF_MARKET_ENQUIRY_NOTE } from "@/lib/inventory-availability";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -219,9 +220,89 @@ describe("ProjectEnquiryActions", () => {
   });
 });
 
-it.each([['booked', 'Sold Out'], ['sold', 'Sold Out'], ['unavailable', 'Sold Out'], ['rented', 'Sold Out']])('shows %s in place of enquiry actions', (status, label) => {
-  render(<ProjectEnquiryActions project={{...PROJECT, status}} />);
-  expect(screen.getByRole('status')).toHaveTextContent(label);
-  expect(screen.queryByRole('button', {name: /enquire now/i})).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', {name: /schedule visit/i})).not.toBeInTheDocument();
+describe("off-market projects", () => {
+  it.each(["booked", "sold", "unavailable", "rented"])(
+    "replaces the actions for %s with a no-longer-active notice and one enquiry",
+    (status) => {
+      render(<ProjectEnquiryActions project={{ ...PROJECT, status }} />);
+      expect(screen.getByRole("status")).toHaveTextContent("This listing is no longer active.");
+      expect(screen.getByRole("status")).toHaveTextContent(/similar projects that are still available/i);
+      expect(screen.getAllByRole("button", { name: /enquire now/i })).toHaveLength(1);
+      expect(screen.queryByRole("button", { name: /schedule visit/i })).not.toBeInTheDocument();
+    },
+  );
+
+  it("sends logged-out visitors straight to sign-in", async () => {
+    const user = userEvent.setup();
+    render(<ProjectEnquiryActions project={{ ...PROJECT, status: "booked" }} />);
+    await user.click(screen.getByRole("button", { name: /enquire now/i }));
+    expect(await screen.findByRole("dialog", { name: /welcome back/i })).toBeInTheDocument();
+  });
+
+  it("opens an enquiry-only dialog and tags the lead as wanting alternatives", async () => {
+    const user = userEvent.setup();
+    logIn();
+    vi.mocked(createProjectEnquiry).mockResolvedValue({ id: 90, submitted: true });
+    render(<ProjectEnquiryActions project={{ ...PROJECT, status: "booked" }} />);
+    await user.click(screen.getByRole("button", { name: /enquire now/i }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("tab")).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: /submit enquiry/i }));
+    expect(createProjectEnquiry).toHaveBeenCalledWith(
+      expect.objectContaining({
+        projectId: 6,
+        projectCode: "PA0006",
+        slug: "emerald-heights-coimbatore-pa0006",
+        intent: "enquiry",
+        message: OFF_MARKET_ENQUIRY_NOTE,
+      }),
+      "tok",
+    );
+    expect(await screen.findByText(/similar available options/i)).toBeInTheDocument();
+  });
+
+  it("turns a section's visit request into an alternatives enquiry, keeping its note", async () => {
+    const user = userEvent.setup();
+    logIn();
+    vi.mocked(createProjectEnquiry).mockResolvedValue({ id: 91, submitted: true });
+    render(<ProjectEnquiryActions project={{ ...PROJECT, status: "booked" }} />);
+    fireEvent(
+      window,
+      new CustomEvent(PROJECT_ENQUIRE_EVENT, { detail: { intent: "visit", message: "Need the floor plan" } }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("button", { name: /book visit/i })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: /submit enquiry/i }));
+    expect(createProjectEnquiry).toHaveBeenCalledWith(
+      expect.objectContaining({ intent: "enquiry", message: `${OFF_MARKET_ENQUIRY_NOTE}\nNeed the floor plan` }),
+      "tok",
+    );
+    expect(createProjectEnquiry).not.toHaveBeenCalledWith(expect.objectContaining({ intent: "site_visit" }), expect.anything());
+  });
+
+  it("opens the alternatives enquiry from a card's external visit request", async () => {
+    logIn();
+    render(
+      <ProjectEnquiryActions project={{ ...PROJECT, status: "booked" }} hideTriggers externalOpen={{ intent: "visit", token: 1 }} />,
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: /submit enquiry/i })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /book visit/i })).not.toBeInTheDocument();
+  });
+  it("routes section events by the current status after the project goes off-market while mounted", async () => {
+    logIn();
+    const { rerender } = render(<ProjectEnquiryActions project={{ ...PROJECT, status: "published" }} />);
+    rerender(<ProjectEnquiryActions project={{ ...PROJECT, status: "booked" }} />);
+    fireEvent(window, new CustomEvent(PROJECT_ENQUIRE_EVENT, { detail: { intent: "visit" } }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: /submit enquiry/i })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("button", { name: /book visit/i })).not.toBeInTheDocument();
+  });
+
+  it("leaves section events to the detail page's own form, not listing cards", () => {
+    logIn();
+    render(<ProjectEnquiryActions project={{ ...PROJECT, status: "booked" }} hideTriggers />);
+    fireEvent(window, new CustomEvent(PROJECT_ENQUIRE_EVENT, { detail: { intent: "enquire" } }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
 });

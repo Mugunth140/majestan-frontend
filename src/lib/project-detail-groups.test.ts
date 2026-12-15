@@ -13,6 +13,12 @@ function project(projectType: string): ProjectDetail {
 }
 
 describe("Project detail categories", () => {
+  it("reports no units on sale for a booked project with available units", () => {
+    const rows = buildAboutRows({ ...project("apartment"), status: "booked" } as ProjectDetail);
+    expect(rows.find((row) => row.label === "Units on sale")?.value).toBe("0 of 1 listed");
+    expect(buildAboutRows(project("apartment")).find((row) => row.label === "Units on sale")?.value).toBe("1 of 1 listed");
+  });
+
   it.each(["apartment", "villa", "plot"])("preserves every existing %s detail exactly once", (type) => {
     const data = project(type);
     const original = buildAboutRows(data);

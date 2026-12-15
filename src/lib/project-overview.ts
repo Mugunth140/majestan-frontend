@@ -1,6 +1,7 @@
 import { CENT_TO_SQFT, formatINRRange } from "@/lib/api/projects";
 import type { ProjectDetail, ProjectFurnishingItem, ProjectUnit } from "@/lib/api/projects";
 import { projectVideos } from "@/lib/youtube";
+import { unitOnSale } from "@/lib/inventory-availability";
 
 /**
  * Derivations for the project overview page.
@@ -539,7 +540,7 @@ export function buildAboutRows(project: ProjectDetail): DetailRow[] {
     if (value) rows.push({ label, value });
   };
 
-  const available = units.filter((unit) => unit.status === "available").length;
+  const available = units.filter((unit) => unitOnSale(project.status, unit.status)).length;
   if (units.length > 0) add("Units on sale", `${available} of ${units.length} listed`);
 
   if (!isPlot && units.length > 0) {

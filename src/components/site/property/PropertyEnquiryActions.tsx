@@ -1,6 +1,6 @@
 "use client";
 
-import { inventoryAvailability } from "@/lib/inventory-availability";
+import { inventoryAvailability, OFF_MARKET_ENQUIRY_NOTE } from "@/lib/inventory-availability";
 import { InventoryAvailabilityNotice } from "@/components/site/shared/InventoryAvailabilityNotice";
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -367,6 +367,9 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
   const isAuthenticated = useUserAuthStore((s) => s.isAuthenticated);
   const authedUser = useUserAuthStore((s) => s.user);
   const token = useUserAuthStore((s) => s.token);
+  // Off-market (sold, rented, unavailable): the page stays, visits close, and
+  // an enquiry becomes a request for similar available listings.
+  const offMarket = Boolean(inventoryAvailability(property.status));
 
   const [authOpen, setAuthOpen] = useState(false);
   const [pendingIntent, setPendingIntent] = useState<Intent | null>(null);
@@ -395,7 +398,8 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
     }
   }
 
-  function openIntent(which: Intent) {
+  function openIntent(requested: Intent) {
+    const which: Intent = offMarket ? "enquire" : requested;
     if (!isAuthenticated) {
       setPendingIntent(which);
       setAuthOpen(true);
@@ -420,7 +424,7 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
         setVisitDate(firstBookableDate());
       }
       resumingExpiredSession.current = false;
-      setDialog(pendingIntent);
+      setDialog(offMarket ? "enquire" : pendingIntent);
       setPendingIntent(null);
     }
     // intentional: re-seed only when auth state or pending intent changes,
@@ -491,6 +495,7 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
       setStatus("error");
       return;
     }
+    if (offMarket && intent === "site_visit") return;
     if (intent === "site_visit" && (!isValidVisitDate(visitDate) || !visitSlot)) {
       setErrorMsg("Please pick a date and time slot.");
       setStatus("error");
@@ -506,6 +511,7 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
           slug: property.slug,
           name: trimmedName,
           phone: normalized,
+          ...(offMarket ? { message: OFF_MARKET_ENQUIRY_NOTE } : {}),
           intent,
           ...(intent === "site_visit" ? { visitDate, visitSlot } : {}),
         },
@@ -564,12 +570,13 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
     </ContactDetailsSection>
   );
 
-  if (inventoryAvailability(property.status)) return hideTriggers ? null : <InventoryAvailabilityNotice status={property.status} />;
-
   return (
     <>
       {/* Trigger buttons */}
-      {!hideTriggers && (
+      {!hideTriggers && offMarket && (
+        <InventoryAvailabilityNotice status={property.status} kind="property" onEnquire={() => openIntent("enquire")} />
+      )}
+      {!hideTriggers && !offMarket && (
       <div data-enquiry-actions className="mt-4! flex! flex-col! gap-2.5!">
         <button
           onClick={() => openIntent("enquire")}
@@ -597,7 +604,10 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
           <DialogShell id="enquire" eyebrow="Property Enquiry" title={property.title} onClose={closeDialog}>
             <AnimatePresence mode="wait">
               {status === "success" ? (
-                <SuccessState name={name} message="We will contact you shortly." />
+                <SuccessState
+                  name={name}
+                  message={offMarket ? "We will contact you shortly with similar available options." : "We will contact you shortly."}
+                />
               ) : (
                 <motion.div key="form" exit={{ opacity: 0 }} className="space-y-[14px]!">
                   {contactCard}
@@ -616,7 +626,7 @@ export function PropertyEnquiryActions({ property, hideTriggers, externalOpen }:
 
       {/* ── Visit dialog ── */}
       <AnimatePresence>
-        {dialog === "visit" && (
+        {dialog === "visit" && !offMarket && (
           <DialogShell id="visit" eyebrow="Schedule a Site Visit" title={property.title} onClose={closeDialog}>
             <AnimatePresence mode="wait">
               {status === "success" ? (

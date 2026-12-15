@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { inventoryAvailability } from "./inventory-availability";
+import { displayUnitStatus, inventoryAvailability, unitOnSale } from "./inventory-availability";
 import { withSeo } from "./seo-engine";
 import { buildRealEstateSchema } from "./schema-builder";
 describe("status-only availability", () => {
@@ -53,4 +53,21 @@ describe("status-only availability", () => {
       ).toBe("https://schema.org/SoldOut");
     },
   );
+});
+
+describe("units of an off-market project", () => {
+  it("are never on sale, whatever their stored status", () => {
+    expect(unitOnSale("published", "available")).toBe(true);
+    expect(unitOnSale("booked", "available")).toBe(false);
+    expect(unitOnSale("published", "sold")).toBe(false);
+  });
+
+  it("show open stock as unavailable, never as sold, and leave other statuses alone", () => {
+    expect(displayUnitStatus("booked", "available")).toBe("unavailable");
+    expect(displayUnitStatus("booked", "reserved")).toBe("unavailable");
+    expect(displayUnitStatus("booked", "sold")).toBe("sold");
+    expect(displayUnitStatus("booked", "rented")).toBe("rented");
+    expect(displayUnitStatus("published", "available")).toBe("available");
+  });
+
 });

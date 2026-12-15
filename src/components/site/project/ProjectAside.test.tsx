@@ -31,10 +31,10 @@ describe("ProjectAside", () => {
   });
 });
 
-it('keeps the project sidebar but replaces enquiries with Sold Out', () => {
+it('keeps the project sidebar but replaces visit actions with the no-longer-active enquiry', () => {
   render(<ProjectAside project={{...mockProject, status: 'booked'}} />);
-  expect(screen.getByRole('status')).toHaveTextContent('Sold Out');
+  expect(screen.getByRole('status')).toHaveTextContent('This listing is no longer active.');
   expect(screen.getByRole('heading', {name: 'Green Acres'})).toBeInTheDocument();
-  expect(screen.queryByRole('button', {name: /enquire now/i})).not.toBeInTheDocument();
+  expect(screen.getAllByRole('button', {name: /enquire now/i})).toHaveLength(1);
   expect(screen.queryByRole('button', {name: /schedule visit/i})).not.toBeInTheDocument();
 });

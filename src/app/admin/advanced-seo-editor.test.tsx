@@ -55,7 +55,7 @@ describe("AdvancedSeoEditor automatic Open Graph image", () => {
       target: {
         name: "Green Acres",
         property_type: "farmland",
-        listing_type: "Rent",
+        listing_type: "Sell",
         slug: "green-acres-fl1",
       },
     };
@@ -77,6 +77,26 @@ describe("AdvancedSeoEditor automatic Open Graph image", () => {
     expect(screen.getByLabelText("Canonical URL")).toHaveValue(
       "https://www.majestanrealty.com/green-acres-fl1/floor-plan",
     );
+  });
+
+  it("has no subpage SEO for rent listings (they are one page)", () => {
+    render(
+      <AdvancedSeoEditor
+        initial={{
+          ...makeInitial("property"),
+          target: {
+            name: "Office Space",
+            property_type: "commercial",
+            listing_type: "Rent",
+            slug: "office-space-for-rent-in-peelamedu-coimbatore-cs132",
+          },
+        }}
+        onSaved={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("tab", { name: "Subpages" })).toBeNull();
+    expect(screen.getByRole("tab", { name: "Search" })).toBeInTheDocument();
   });
 
   it.each(["project", "property"] as const)(

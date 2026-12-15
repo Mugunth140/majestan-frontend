@@ -263,7 +263,10 @@ function Editor({
   };
   const listing = Boolean(initial.isListing || form.listing_id),
     technical = form.scope === "technical",
-    template = form.scope === "template";
+    template = form.scope === "template",
+    // Rent listings are one page: their templates have no sub-page formulas.
+    rentTemplate =
+      template && /^template:property:.+:rent$/.test(String(form.config_key || ""));
   const set = (key: string, value: any) =>
     setForm((f) => ({ ...f, [key]: value }));
   const setting = (key: string, value: any) =>
@@ -669,7 +672,12 @@ function Editor({
                         "Photos description template",
                       ],
                       ["image_alt_template", "Image alt template"],
-                    ].map(([name, label]) => (
+                    ]
+                      .filter(
+                        ([name]) =>
+                          !rentTemplate || name === "image_alt_template",
+                      )
+                      .map(([name, label]) => (
                       <Field
                         key={name}
                         label={label}
@@ -683,7 +691,7 @@ function Editor({
                     ))}
                   </div>
                 )}
-                {template && (
+                {template && !rentTemplate && (
                   <section className="seo-panel">
                     <h3>Section template formulas</h3>
                     {["amenities", "locality"].map((key) => (

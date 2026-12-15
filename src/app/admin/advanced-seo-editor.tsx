@@ -278,6 +278,9 @@ export function AdvancedSeoEditor({
   const target = initial.target || {};
   const scope = original.scope || initial.scope;
   const isProject = scope === "project";
+  // Rent listings are one page (no amenities/floor-plan/locality/photos
+  // sub-pages), so their subpage SEO is not editable. Stored values are kept.
+  const isRentListing = !isProject && target.listing_type === "Rent";
   const isProperty = scope === "property";
   const typeProfile = isProperty
     ? propertySeoProfile(
@@ -706,7 +709,9 @@ export function AdvancedSeoEditor({
                   hint: "Social preview and visibility",
                   icon: Settings2,
                 },
-              ].map(({ key, label, hint, icon: Icon }) => (
+              ]
+                .filter(({ key }) => !(isRentListing && key === 5))
+                .map(({ key, label, hint, icon: Icon }) => (
                 <Tabs.Trigger key={key} value={String(key)} aria-label={label}>
                   <Icon size={16} />
                   <span>
@@ -926,7 +931,7 @@ export function AdvancedSeoEditor({
                   </>
                 )}
 
-                {tab === 5 && (
+                {tab === 5 && !isRentListing && (
                   <>
                     {" "}
                     <section className="seo-panel">

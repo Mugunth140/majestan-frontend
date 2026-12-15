@@ -141,9 +141,35 @@ describe("rentExploreLinks", () => {
     expect(rentExploreLinks(rent)).toEqual([
       { href: "/2-bhk-apartments-for-rent-in-peelamedu-coimbatore", label: "2 BHK Apartments for rent in Peelamedu" },
       { href: "/apartments-for-rent-in-peelamedu-coimbatore", label: "Apartments for rent in Peelamedu" },
+      { href: "/apartments-for-rent-in-avinashi-road-coimbatore", label: "Apartments for rent on Avinashi Road" },
       { href: "/properties-for-rent-in-peelamedu-coimbatore", label: "All properties for rent in Peelamedu" },
       { href: "/apartments-for-rent-in-coimbatore", label: "Apartments for rent in Coimbatore" },
       { href: "/properties-for-rent-in-coimbatore", label: "All properties for rent in Coimbatore" },
     ]);
+  });
+  it("links commercial space to its use and road hubs", () => {
+    const office = {
+      ...rent,
+      propertyType: "commercial",
+      roadName: "metupalayam road",
+      details: { ...rent.details, bedrooms: null, propertyUse: "Office ,shop" },
+    } as unknown as SeoProperty;
+    expect(rentExploreLinks(office).map((l) => l.href)).toEqual([
+      "/commercial-spaces-for-rent-in-peelamedu-coimbatore",
+      "/office-spaces-for-rent-in-peelamedu-coimbatore",
+      "/shops-for-rent-in-peelamedu-coimbatore",
+      "/commercial-spaces-for-rent-in-mettupalayam-road-coimbatore",
+      "/office-spaces-for-rent-in-mettupalayam-road-coimbatore",
+      "/shops-for-rent-in-mettupalayam-road-coimbatore",
+      "/properties-for-rent-in-peelamedu-coimbatore",
+      "/office-spaces-for-rent-in-coimbatore",
+      "/shops-for-rent-in-coimbatore",
+      "/commercial-spaces-for-rent-in-coimbatore",
+      "/properties-for-rent-in-coimbatore",
+    ]);
+    expect(rentExploreLinks(office)[3].label).toBe("Commercial Spaces for rent on Mettupalayam Road");
+  });
+  it("skips stray road values", () => {
+    expect(rentExploreLinks({ ...rent, roadName: "ante" }).some((l) => l.href.includes("ante"))).toBe(false);
   });
 });

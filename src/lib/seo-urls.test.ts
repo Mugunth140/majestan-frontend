@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { decodeRouteSegment, isSinglePageProperty, isSinglePageType, SINGLE_PAGE_TYPES } from "./seo-urls";
+import {
+  buildRentHubSlug,
+  decodeRouteSegment,
+  isSinglePageProperty,
+  isSinglePageType,
+  rentRoadLabel,
+  rentRoadSlug,
+  rentUseHubsFor,
+  SINGLE_PAGE_TYPES,
+} from "./seo-urls";
 
 describe("isSinglePageType", () => {
   it.each(["plot", "farmland", "commercial", "industrial", "coworking", "other"])(
@@ -93,5 +102,37 @@ describe("isSinglePageProperty", () => {
   });
   it("keeps single-page types single-page for sale", () => {
     expect(isSinglePageProperty({ propertyType: "plot", listingType: "Sell" })).toBe(true);
+  });
+});
+
+describe("rent hubs", () => {
+  it("parses use hubs for rent only", () => {
+    expect(parsePseoSlug("office-spaces-for-rent-in-peelamedu-coimbatore")).toMatchObject({
+      listingType: "Rent",
+      propertyType: "commercial",
+      propertyTypeSlug: "commercial-spaces",
+      propertyLabel: "Office Spaces",
+      sublocation: "peelamedu",
+      use: "office",
+    });
+    expect(parsePseoSlug("warehouses-for-rent-in-coimbatore")).toMatchObject({ propertyType: "", use: "warehouse" });
+    expect(parsePseoSlug("office-spaces-for-sale-in-coimbatore")).toBeNull();
+    expect(parsePseoSlug("2-bhk-office-spaces-for-rent-in-coimbatore")).toBeNull();
+  });
+  it("parses a road hub as an ordinary location", () => {
+    expect(parsePseoSlug("commercial-spaces-for-rent-in-avinashi-road-coimbatore")).toMatchObject({
+      propertyType: "commercial",
+      sublocation: "avinashi-road",
+    });
+  });
+  it("builds hub slugs and road names", () => {
+    expect(buildRentHubSlug("office-spaces", "Coimbatore", "avinashi-road")).toBe("office-spaces-for-rent-in-avinashi-road-coimbatore");
+    expect(buildRentHubSlug("warehouses", "Coimbatore")).toBe("warehouses-for-rent-in-coimbatore");
+    expect(rentRoadSlug("Metupalayam  Road")).toBe("mettupalayam-road");
+    expect(rentRoadSlug("L&T Byepass Road")).toBe("l-and-t-bypass-road");
+    expect(rentRoadSlug("ante")).toBe("");
+    expect(rentRoadLabel("l-and-t-bypass-road")).toBe("L&T Bypass Road");
+    expect(rentUseHubsFor("industrial", "WARE HOUSE , CNC")).toEqual(["warehouses"]);
+    expect(rentUseHubsFor("commercial", "Workshop")).toEqual([]);
   });
 });

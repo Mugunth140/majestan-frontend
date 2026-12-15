@@ -206,3 +206,41 @@ describe("Resale page navigation keeps the URL in step with the filters", () => 
     expect(listing.filtersFromParams(new URLSearchParams("bedrooms=3&sizeStep=3-bhk"))).toMatchObject({ bedrooms: "2", sizeStep: "" });
   });
 });
+
+describe("Rent road and use hubs", () => {
+  const hub = () =>
+    createPropertyAdapter({
+      initialListingType: "Rent",
+      initialPropertyType: "commercial",
+      initialCity: "coimbatore",
+      initialRoad: "avinashi-road",
+      initialRoadLabel: "Avinashi Road",
+      initialUse: "office",
+    });
+  const params = async (filters: Record<string, string>) => {
+    const fetcher = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ success: true, data: { items: [], total: 0, page: 1, limit: 12 } }) });
+    vi.stubGlobal("fetch", fetcher);
+    const listing = hub();
+    await listing.fetchItems({ filters: { ...listing.resetFilters, ...filters }, sort: "", page: 1 });
+    return Object.fromEntries(new URL(fetcher.mock.calls[0][0], "http://localhost").searchParams);
+  };
+
+  it("keeps the road and use on every fetch, without projects", async () => {
+    const query = await params({ minPrice: "20000" });
+    expect(query).toMatchObject({ road: "avinashi-road", use: "office", propertyType: "commercial", minPrice: "20000" });
+    expect(query.includeProjects).toBeUndefined();
+  });
+
+  it("drops them once the visitor picks another place or type", async () => {
+    const query = await params({ location: "Peelamedu" });
+    expect(query.road).toBeUndefined();
+    expect(query.use).toBeUndefined();
+  });
+
+  it("stays on the hub URL for ordinary filters and names the road", () => {
+    const listing = hub();
+    expect(listing.syncUrl({ filters: { ...listing.resetFilters, maxPrice: "50000" }, sort: "", pathname: "/office-spaces-for-rent-in-avinashi-road-coimbatore", searchParams: new URLSearchParams() } as never))
+      .toBe("/office-spaces-for-rent-in-avinashi-road-coimbatore?maxPrice=50000");
+    expect(listing.emptyHint!(listing.resetFilters)).toContain("Avinashi Road");
+  });
+});

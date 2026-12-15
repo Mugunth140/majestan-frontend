@@ -764,6 +764,11 @@ export function createPropertyAdapter(init: {
   initialCondition?: "Resale";
   /** Non-BHK size step from a resale slug (BHK steps arrive as initialBedrooms). */
   initialSizeStep?: string;
+  /** Rent road hub: every fetch keeps the road; its label names the place. */
+  initialRoad?: string;
+  initialRoadLabel?: string;
+  /** Rent use hub (office, shop, showroom, warehouse): every fetch keeps it. */
+  initialUse?: string;
 }): ListingAdapter<FilterValues, PropertySearchItem> {
   const isResale = init.initialCondition === "Resale";
   // The resale slug's own step (BHK steps arrive as initialBedrooms).
@@ -785,8 +790,13 @@ export function createPropertyAdapter(init: {
     const loc = normalizeLocation(location);
     return loc
       ? loc.replace(/-/g, " ").split(" ").filter(Boolean).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
-      : cityLabel;
+      : init.initialRoadLabel || cityLabel;
   };
+  // Hub pins hold while the page's own axes (type, place, rent/sale) stay put.
+  const onHubPage = (filters: FilterValues) =>
+    filters.listingType === init.initialListingType &&
+    filters.propertyType === init.initialPropertyType &&
+    toLocationSlug(normalizeLocation(filters.location)) === toLocationSlug(normalizeLocation(init.initialLocality));
   const resetFilters: FilterValues = {
     keyword: "", propertyType: init.initialPropertyType, listingType: init.initialListingType, location: "",
     minPrice: "", maxPrice: "", minArea: "", maxArea: "", bedrooms: "", facing: "", furnishing: "", propertyAge: "",
@@ -801,8 +811,8 @@ export function createPropertyAdapter(init: {
 
     fetchItems: async ({ filters, sort, page }) => {
       return searchProperties({
-        // Resale pages never mix in projects.
-        includeProjects: !isResale,
+        // Resale pages never mix in projects; nor do road and use hubs.
+        includeProjects: !isResale && !((init.initialRoad || init.initialUse) && onHubPage(filters)),
         city: init.initialCity,
         listingType: filters.listingType,
         propertyType: filters.propertyType,
@@ -819,6 +829,8 @@ export function createPropertyAdapter(init: {
         propertyCondition: filters.listingType === "Sell" ? filters.propertyCondition : undefined,
         possession: filters.listingType === "Sell" ? filters.possession : undefined,
         sizeStep: filters.sizeStep || undefined,
+        road: init.initialRoad && onHubPage(filters) ? init.initialRoad : undefined,
+        use: init.initialUse && onHubPage(filters) ? init.initialUse : undefined,
         sort,
         page,
         limit: 12,

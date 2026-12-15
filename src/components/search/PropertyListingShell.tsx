@@ -15,7 +15,7 @@ import {
   type PropertyTypeSlug,
 } from "@/lib/seo-urls";
 
-type AdapterInit = { initialListingType: "Sell" | "Rent"; initialPropertyType: string; initialCity: string; initialLocality?: string; initialBedrooms?: number; initialCondition?: "Resale"; initialSizeStep?: string };
+type AdapterInit = { initialListingType: "Sell" | "Rent"; initialPropertyType: string; initialCity: string; initialLocality?: string; initialBedrooms?: number; initialCondition?: "Resale"; initialSizeStep?: string; initialRoad?: string; initialRoadLabel?: string; initialUse?: string };
 
 /**
  * Where a listing page goes when the user picks another city in the navbar:
@@ -55,7 +55,7 @@ export function PropertyListingShell({ adapterInit, initialFilters, initialData,
   emptyState?: ReactNode;
 }) {
   const adapter = useMemo(() => createPropertyAdapter(adapterInit),
-    [adapterInit.initialListingType, adapterInit.initialPropertyType, adapterInit.initialCity, adapterInit.initialLocality, adapterInit.initialBedrooms, adapterInit.initialCondition, adapterInit.initialSizeStep]);
+    [adapterInit.initialListingType, adapterInit.initialPropertyType, adapterInit.initialCity, adapterInit.initialLocality, adapterInit.initialBedrooms, adapterInit.initialCondition, adapterInit.initialSizeStep, adapterInit.initialRoad, adapterInit.initialRoadLabel, adapterInit.initialUse]);
 
   const router = useRouter();
   const { adoptCity, isLoadingCities } = useLocationContext();

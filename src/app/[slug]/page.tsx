@@ -779,10 +779,16 @@ async function PseoListingSection({
     const listingSeo = await getSeoForDetail("/" + slug);
     if (!listingSeo || listingSeo.gone || listingSeo.scope !== "listing")
       notFound();
-    const canonicalSubloc = await resolveSublocName(
-      pseo.sublocation,
-      pseo.city || "coimbatore",
-    );
+    // Rent road hubs: the engine's rule says whether the place is a road zone
+    // (and whether a locality shares its name).
+    const rule = listingSeo.rule ?? {};
+    const road: string | undefined = typeof rule.road_slug === "string" ? rule.road_slug : undefined;
+    const roadOnly = Boolean(road && !rule.sublocation_id);
+    const roadLabel: string | undefined = road ? rule.locality_name || undefined : undefined;
+    const hubPinned = Boolean(road || pseo.use);
+    const canonicalSubloc = roadOnly
+      ? undefined
+      : await resolveSublocName(pseo.sublocation, pseo.city || "coimbatore");
 
     const qOrUndef = (v: string) => (v.trim() !== "" ? v : undefined);
     const qBedrooms = qsFirst(query.bedrooms);
@@ -815,7 +821,9 @@ async function PseoListingSection({
     const seedBedrooms = isResale && slugStep ? slugBedrooms : qBedrooms || slugBedrooms;
 
     const seedParams: PropertySearchParams = {
-      includeProjects: !isResale,
+      includeProjects: !isResale && !hubPinned,
+      road,
+      use: pseo.use,
       listingType: pseo.listingType,
       propertyType: pseo.propertyType,
       location: seedLocation,
@@ -856,7 +864,7 @@ async function PseoListingSection({
       : "Coimbatore";
     const subLabel = canonicalSubloc
       ? canonicalSubloc.replace(/-/g, " ")
-      : undefined;
+      : roadLabel;
     const listingWord = isResale ? "for Resale" : pseo.listingType === "Rent" ? "for Rent" : "for Sale";
     const bhkPart = slugStep ? `${slugStep.label} ` : pseo.bedrooms ? `${pseo.bedrooms} BHK ` : "";
 
@@ -920,6 +928,9 @@ async function PseoListingSection({
                 initialBedrooms: pseo.bedrooms,
                 initialCondition: pseo.condition,
                 initialSizeStep: slugSizeStep,
+                initialRoad: road,
+                initialRoadLabel: roadOnly ? roadLabel : undefined,
+                initialUse: pseo.use,
               }}
               initialFilters={pseoInitialFilters}
               initialData={initialData}

@@ -66,6 +66,66 @@ export function isSinglePageProperty(property: {
   return isSinglePageType(property.propertyType) || isRentListingType(property.listingType);
 }
 
+// ---------------------------------------------------------------------------
+// RENT HUBS (mirrors the backend's rent-hubs.util.ts)
+//   use hubs   office-spaces-for-rent-in-[place-]coimbatore
+//   road hubs  {type}-for-rent-in-avinashi-road-coimbatore (road zones from the CRM)
+// ---------------------------------------------------------------------------
+export const RENT_USE_HUBS = {
+  "office-spaces": { use: "office", typeSlug: "commercial-spaces", label: "Office Spaces", pattern: /office/ },
+  shops: { use: "shop", typeSlug: "commercial-spaces", label: "Shops", pattern: /(^|[^a-z])shops?([^a-z]|$)/ },
+  showrooms: { use: "showroom", typeSlug: "commercial-spaces", label: "Showrooms", pattern: /show ?rooms?/ },
+  // Warehouses are listed as commercial and industrial space.
+  warehouses: { use: "warehouse", typeSlug: "properties", label: "Warehouses", pattern: /ware ?houses?|godown|storage|logistic/ },
+} as const satisfies Record<string, { use: string; typeSlug: PropertyTypeSlug; label: string; pattern: RegExp }>;
+export type RentUseHubSlug = keyof typeof RENT_USE_HUBS;
+const RENT_USE_TYPES: Record<RentUseHubSlug, readonly string[]> = {
+  "office-spaces": ["commercial"],
+  shops: ["commercial"],
+  showrooms: ["commercial"],
+  warehouses: ["commercial", "industrial"],
+};
+
+/** Use hubs a rent listing belongs to, from its type and CRM "property use". */
+export function rentUseHubsFor(propertyType: string, propertyUse: unknown): RentUseHubSlug[] {
+  const use = String(propertyUse ?? "").toLowerCase();
+  return (Object.keys(RENT_USE_HUBS) as RentUseHubSlug[]).filter(
+    (slug) => RENT_USE_TYPES[slug].includes(propertyType) && RENT_USE_HUBS[slug].pattern.test(use),
+  );
+}
+
+/** Misspelt or long CRM road names → the name people search. */
+const ROAD_ALIASES: Record<string, string> = {
+  "metupalayam road": "mettupalayam road",
+  "palldam kochin road": "palladam road",
+  "l&t bye pass salemkochin highway": "l and t bypass road",
+  "l&t byepass road": "l and t bypass road",
+};
+
+/** URL slug of a CRM road zone ("Avinashi Road" → "avinashi-road"), or "" when not a road. */
+export function rentRoadSlug(roadName: unknown): string {
+  const raw = String(roadName ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+  const name = ROAD_ALIASES[raw] ?? raw;
+  return /\b(road|highway|bypass|salai)\b/.test(name) ? toLocationSlug(name) : "";
+}
+
+/** "l-and-t-bypass-road" → "L&T Bypass Road"; "avinashi-road" → "Avinashi Road". */
+export function rentRoadLabel(roadSlug: string): string {
+  return roadSlug
+    .split("-")
+    .filter(Boolean)
+    .map((w) => (w === "and" ? "&" : w.charAt(0).toUpperCase() + w.slice(1)))
+    .join(" ")
+    .replace(/^L & T /, "L&T ");
+}
+
+/** Rent hub URL slug: {type or use}-for-rent-in-[place-]{city}. */
+export function buildRentHubSlug(typeOrUse: PropertyTypeSlug | RentUseHubSlug, city: string, place?: string): string {
+  const citySlug = toLocationSlug(city);
+  const placeSlug = place ? toLocationSlug(place) : "";
+  return `${typeOrUse}-for-rent-in-${placeSlug && placeSlug !== citySlug ? `${placeSlug}-` : ""}${citySlug}`;
+}
+
 export function toLocationSlug(value: string): string {
   return value
     .trim()
@@ -213,6 +273,7 @@ export type ParsedPseoSlug = {
   bedrooms?: number;
   condition?: "Resale";       // resale pages only (listingType stays "Sell")
   sizeStep?: string;          // resale size step key e.g. "2-bhk", "below-3-cents"
+  use?: string;               // rent use hub: "office" | "shop" | "showroom" | "warehouse"
 };
 
 /**
@@ -259,6 +320,12 @@ export function parsePseoSlug(slug: string): ParsedPseoSlug | null {
   // 3. Validate property type slug against PROPERTY_TYPES
   // "properties" (empty apiValue) is the valid All-Types slug — allow it so
   // /properties-for-sale-in-<city> renders instead of 404ing.
+  // Rent use hubs ("office-spaces-for-rent-in-…") take no BHK prefix.
+  const useHub =
+    listingType === "Rent" && bedrooms === undefined && Object.hasOwn(RENT_USE_HUBS, ptSlug)
+      ? RENT_USE_HUBS[ptSlug as RentUseHubSlug]
+      : null;
+  if (useHub) ptSlug = useHub.typeSlug;
   const ptEntry = PROPERTY_TYPES[ptSlug as PropertyTypeSlug];
   if (!ptEntry) return null;
 
@@ -290,10 +357,11 @@ export function parsePseoSlug(slug: string): ParsedPseoSlug | null {
     listingType,
     propertyType: ptEntry.apiValue,
     propertyTypeSlug: ptSlug as PropertyTypeSlug,
-    propertyLabel: ptEntry.label,
+    propertyLabel: useHub ? useHub.label : ptEntry.label,
     city,
     sublocation: subSlug,
     bedrooms,
+    ...(useHub ? { use: useHub.use } : {}),
   };
 }
 

@@ -244,6 +244,10 @@ export type PropertySearchParams = {
   sort?: string;
   page?: number;
   limit?: number;
+  /** Rent road hub: road slug ("avinashi-road"), ORed with `location`. */
+  road?: string;
+  /** Rent use hub: office | shop | showroom | warehouse. */
+  use?: string;
 };
 
 export type PropertySearchItem = {
@@ -355,6 +359,9 @@ export async function searchProperties(
   const possession = searchChoice(params.possession, ["ready_to_move", "under_construction"]);
   if (possession && listingType !== "Rent") query.set("possession", possession);
   if (params.sizeStep && listingType !== "Rent") query.set("sizeStep", searchText(params.sizeStep, 32) ?? "");
+  if (params.road && /^[a-z0-9-]{1,60}$/.test(params.road)) query.set("road", params.road);
+  const use = searchChoice(params.use, ["office", "shop", "showroom", "warehouse"]);
+  if (use) query.set("use", use);
   const sort = searchChoice(params.sort, ["low_to_high", "high_to_low", "Area_low_to_high", "Area_high_to_low"]);
   if (sort) query.set("sort", sort);
   if (params.page) query.set("page", String(searchPage(params.page)));

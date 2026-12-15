@@ -11,9 +11,15 @@ import {
   BEDROOM_PROPERTY_TYPE_SLUGS,
   PROPERTY_TYPES,
   PSEO_BEDROOM_OPTIONS,
+  RENT_USE_HUBS,
   buildPseoSlug,
+  buildRentHubSlug,
   isRentListingType,
+  rentRoadLabel,
+  rentRoadSlug,
+  rentUseHubsFor,
   type PropertyTypeSlug,
+  type RentUseHubSlug,
 } from "./seo-urls";
 
 type Topic = { key: string; covered: RegExp; question: string; answer: string | null };
@@ -182,8 +188,9 @@ export type RentExploreLink = { href: string; label: string };
 
 /**
  * Internal links from a rent listing to the rent listing pages it belongs
- * to, most specific first: same BHK + type + locality, type + locality,
- * all rentals in the locality, type across the city.
+ * to, most specific first: same BHK + type + locality, type + locality, use
+ * (office, shop…) + locality, type and use on its road, all rentals in the
+ * locality, use and type across the city.
  */
 export function rentExploreLinks(property: SeoProperty): RentExploreLink[] {
   if (!isRentListingType(property.listingType) || !property.city) return [];
@@ -209,7 +216,18 @@ export function rentExploreLinks(property: SeoProperty): RentExploreLink[] {
       add(typeSlug, `${bedrooms} BHK ${typeName} for rent in ${locality}`, locality, bedrooms);
     if (locality) add(typeSlug, `${typeName} for rent in ${locality}`, locality);
   }
+  const hubLink = (typeOrUse: PropertyTypeSlug | RentUseHubSlug, label: string, place?: string) =>
+    links.push({ href: `/${buildRentHubSlug(typeOrUse, city, place)}`, label });
+  const uses = rentUseHubsFor(property.propertyType, property.details?.propertyUse);
+  const hubName = (slug: RentUseHubSlug) => RENT_USE_HUBS[slug].label;
+  const road = rentRoadSlug(property.roadName);
+  const roadName = road ? rentRoadLabel(road) : "";
+
+  for (const useSlug of uses) if (locality) hubLink(useSlug, `${hubName(useSlug)} for rent in ${locality}`, locality);
+  if (road && typeSlug && typeName) hubLink(typeSlug, `${typeName} for rent on ${roadName}`, road);
+  for (const useSlug of uses) if (road) hubLink(useSlug, `${hubName(useSlug)} for rent on ${roadName}`, road);
   if (locality) add("properties", `All properties for rent in ${locality}`, locality);
+  for (const useSlug of uses) hubLink(useSlug, `${hubName(useSlug)} for rent in ${city}`);
   if (typeSlug && typeName) add(typeSlug, `${typeName} for rent in ${city}`);
   add("properties", `All properties for rent in ${city}`);
   // Same page reached twice (e.g. locality equals city) is listed once.

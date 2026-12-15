@@ -5,9 +5,14 @@ import { Panel, IconMark } from "@/components/site/project/overview/overview-ui"
 import { getPropertyFloorPlans } from "@/lib/property-floor-plans";
 import { PropertyFloorPlanGallery } from "../PropertyFloorPlanGallery";
 
-type FloorPlanSectionProps = { property: SeoProperty; embedded?: boolean };
+type FloorPlanSectionProps = {
+  property: SeoProperty;
+  embedded?: boolean;
+  /** SEO heading override for the first panel (rent one-page listings). */
+  heading?: string;
+};
 
-export function FloorPlanSection({ property, embedded = false }: FloorPlanSectionProps) {
+export function FloorPlanSection({ property, embedded = false, heading }: FloorPlanSectionProps) {
   const plans = getPropertyFloorPlans(property);
   const roomDimensions = property.details?.roomDimensions ?? [];
   const measurements = getTypeMeasurements(property.details, property.propertyType);
@@ -15,7 +20,7 @@ export function FloorPlanSection({ property, embedded = false }: FloorPlanSectio
 
   return (
     <div className="flex! flex-col! gap-6! min-w-0!">
-      <Panel id="property-plans" title={planLabel} meta="Layouts and space configuration">
+      <Panel id="property-plans" title={heading ?? planLabel} meta="Layouts and space configuration">
         {plans.length ? (
           <PropertyFloorPlanGallery plans={plans} propertyTitle={property.title} />
         ) : (

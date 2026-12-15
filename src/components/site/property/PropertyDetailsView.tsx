@@ -17,14 +17,16 @@ import { getPropertyFloorPlans } from "@/lib/property-floor-plans";
 import { getAdditionalPropertyDetails } from "@/lib/property-detail-rows";
 import { getGroupedPropertyDetails } from "@/lib/property-detail-groups";
 import { GroupedDetails } from "@/components/site/shared/GroupedDetails";
-import { PROPERTY_TYPES, isSinglePageType } from "@/lib/seo-urls";
+import { PROPERTY_TYPES, isSinglePageProperty } from "@/lib/seo-urls";
 import {
   getCommercialSpecs,
   getCoworkingSpecs,
   getFarmlandSpecs,
   getIndustrialSpecs,
   getLandPricePerUnit,
+  getFloorPlanLabel,
   getPlotSpecs,
+  getSinglePageFaqs,
   getVisibleSingleSections,
 } from "@/lib/property-sections";
 import { FaqSection } from "@/components/site/property/sections/FaqSection";
@@ -52,6 +54,8 @@ import { PropertyInfoSidebar } from "@/components/site/property/PropertyInfoSide
 import { PropertyDescriptionPreview } from "@/components/site/property/PropertyDescriptionPreview";
 import { PropertyTopActions } from "@/components/site/property/PropertyTopActions";
 import { NeedMoreDetails } from "@/components/site/property/NeedMoreDetails";
+import { RentExploreLinks } from "@/components/site/property/RentExploreLinks";
+import { rentSectionHeadings } from "@/lib/rent-seo";
 import { LocalityTeaserServer as LocalityTeaser } from "@/components/site/locality/LocalityTeaserServer";
 import {
   capFirst,
@@ -64,9 +68,10 @@ type PropertyDetailsViewProps = {
 };
 
 export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
-  // Single-page types stack every section on this overview with anchor ids;
-  // multi-page types keep the teaser cards linking out to subpages.
-  const isSingle = isSinglePageType(property.propertyType);
+  // Single-page listings (land/workspace types and every rent listing) stack
+  // every section on this overview with anchor ids; multi-page listings keep
+  // the teaser cards linking out to subpages.
+  const isSingle = isSinglePageProperty(property);
   const faqsFor = (section: string) =>
     (property.faqs || []).filter((f) => f.section === section);
   // Single-page types show a section only when it has at least one data item.
@@ -74,6 +79,10 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
   const showSection = (
     id: "amenities" | "floor-plan" | "locality" | "photos",
   ) => visibleSections.includes(id);
+  // Rent one-page listings: keyword headings for the stacked sections.
+  const headings = isSingle
+    ? rentSectionHeadings(property, getFloorPlanLabel(property.propertyType))
+    : null;
 
   const propertyTypeLabel =
     Object.values(PROPERTY_TYPES).find(
@@ -338,7 +347,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
                   id="amenities"
                   className="scroll-mt-40! flex! flex-col! gap-5! min-w-0!"
                 >
-                  <AmenitiesSection property={property} embedded />
+                  <AmenitiesSection property={property} embedded heading={headings?.amenities} />
                 </section>
               )}
               {showSection("floor-plan") && (
@@ -346,7 +355,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
                   id="floor-plan"
                   className="scroll-mt-40! flex! flex-col! gap-5! min-w-0!"
                 >
-                  <FloorPlanSection property={property} embedded />
+                  <FloorPlanSection property={property} embedded heading={headings?.["floor-plan"]} />
                 </section>
               )}
               {showSection("locality") && (
@@ -354,7 +363,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
                   id="locality"
                   className="scroll-mt-40! flex! flex-col! gap-5! min-w-0!"
                 >
-                  <LocalitySection property={property} embedded />
+                  <LocalitySection property={property} embedded heading={headings?.locality} />
                 </section>
               )}
               {showSection("photos") && (
@@ -362,7 +371,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
                   id="photos"
                   className="scroll-mt-40! flex! flex-col! gap-5! min-w-0!"
                 >
-                  <PhotosSection property={property} embedded />
+                  <PhotosSection property={property} embedded heading={headings?.photos} />
                 </section>
               )}
             </>
@@ -426,8 +435,14 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
 
           <PropertyFinanceSection property={property} />
 
-          {/* FAQ Section (Overview only) */}
-          <FaqSection faqs={faqsFor("overview")} />
+          {/* Rent listings link to the rent listing pages around them */}
+          <RentExploreLinks property={property} />
+
+          {/* One FAQ block: overview FAQs; rent listings also merge in the
+              FAQs of their stacked sections (formerly on sub-pages). */}
+          <FaqSection
+            faqs={isSingle ? getSinglePageFaqs(property) : faqsFor("overview")}
+          />
 
           {/* Shared contact call-to-action, identical on every page */}
           <NeedMoreDetails propertyType={property.propertyType} />

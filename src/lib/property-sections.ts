@@ -50,6 +50,8 @@ import {
   type FloorPlanMeasurement,
 } from "./floor-plan-measurements";
 import type { SeoProperty } from "./api/property-by-slug";
+import { isRentListingType } from "./seo-urls";
+import { generateRentFaqs } from "./rent-seo";
 
 export type SingleSectionId = "amenities" | "floor-plan" | "locality" | "photos";
 
@@ -575,4 +577,31 @@ export function getVisibleSingleSections(property: SeoProperty): SingleSectionId
     out.push("photos");
   }
   return out;
+}
+
+const FAQ_SECTION_ORDER = ["overview", "amenities", "floor-plan", "locality", "photos"];
+
+/**
+ * FAQs for the single FAQ block on a single-page overview. Rent listings have
+ * no section sub-pages, so the FAQs of their visible sections are merged in
+ * after the overview FAQs (renumbered so the block keeps section order).
+ * Data-built FAQs fill topics the hand-written ones leave out.
+ * Other single-page types keep overview FAQs only.
+ */
+export function getSinglePageFaqs(property: SeoProperty): NonNullable<SeoProperty["faqs"]> {
+  const faqs = property.faqs || [];
+  if (!isRentListingType(property.listingType)) {
+    return faqs.filter((f) => f.section === "overview");
+  }
+  const shown = new Set<string>(["overview", ...getVisibleSingleSections(property)]);
+  // Data-built FAQs (rent, deposit, furnishing…) follow the hand-written
+  // ones and only cover topics those leave out.
+  return [...faqs, ...generateRentFaqs(property)]
+    .filter((f) => shown.has(f.section))
+    .sort(
+      (a, b) =>
+        FAQ_SECTION_ORDER.indexOf(a.section) - FAQ_SECTION_ORDER.indexOf(b.section) ||
+        a.sortOrder - b.sortOrder,
+    )
+    .map((f, i) => ({ ...f, sortOrder: i }));
 }

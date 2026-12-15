@@ -11,13 +11,19 @@ import {
 import { NeedMoreDetails } from "@/components/site/property/NeedMoreDetails";
 import { useLockBodyScroll } from "@/components/site/shared/use-lock-body-scroll";
 
-type PhotosSectionProps = { property: SeoProperty; embedded?: boolean };
+type PhotosSectionProps = {
+  property: SeoProperty;
+  embedded?: boolean;
+  /** SEO heading override for the first panel (rent one-page listings). */
+  heading?: string;
+};
 const LIGHTBOX_BUTTON =
   "grid! h-10! w-10! shrink-0! place-items-center! rounded-full! border! border-white/20! bg-white/10! text-white! cursor-pointer! transition-colors! duration-150! hover:bg-white/20! focus-visible:outline-2! focus-visible:outline-white! focus-visible:outline-offset-4!";
 
 export function PhotosSection({
   property,
   embedded = false,
+  heading,
 }: PhotosSectionProps) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -43,7 +49,7 @@ export function PhotosSection({
     <div className="flex! flex-col! gap-6! min-w-0!">
       <Panel
         id="property-photos"
-        title="Photos"
+        title={heading ?? "Photos"}
         meta={
           count
             ? `${count} ${count === 1 ? "photo" : "photos"} of ${property.title}`

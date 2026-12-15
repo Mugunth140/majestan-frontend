@@ -282,6 +282,63 @@ describe("PropertyDetailsView info card", () => {
     }
   );
 
+  it("stacks every section on one page for a rent apartment", () => {
+    const { container } = render(
+      <PropertyDetailsView
+        property={{
+          ...baseProperty,
+          listingType: "Rent",
+          amenities: [{ id: 1, amenity: { id: 1, name: "Pool" } }],
+          images: [{ id: 1, imageUrl: "/a.jpg", imageKey: "a", isPrimary: true, createdAt: "" }],
+        }}
+      />
+    );
+    for (const id of ["overview", "amenities", "locality", "photos"]) {
+      expect(container.querySelector(`#${id}`)).not.toBeNull();
+    }
+    expect(container.querySelector('a[href$="/amenities"]')).toBeNull();
+  });
+
+  it("merges section FAQs into the one FAQ block for rent listings", () => {
+    render(
+      <PropertyDetailsView
+        property={{
+          ...baseProperty,
+          listingType: "Rent",
+          amenities: [{ id: 1, amenity: { id: 1, name: "Pool" } }],
+          faqs: [
+            { id: 3, question: "Locality Q", answer: "A", section: "locality", sortOrder: 0 },
+            { id: 2, question: "Amenity Q", answer: "A", section: "amenities", sortOrder: 0 },
+            { id: 1, question: "Overview Q", answer: "A", section: "overview", sortOrder: 5 },
+          ],
+        }}
+      />
+    );
+    expect(screen.getAllByText("Frequently Asked Questions")).toHaveLength(1);
+    const order = ["Overview Q", "Amenity Q", "Locality Q"].map((q) => {
+      const el = screen.getByText(q);
+      return Array.from(document.body.querySelectorAll("*")).indexOf(el);
+    });
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("keeps sale apartments on sub-pages with overview FAQs only", () => {
+    render(
+      <PropertyDetailsView
+        property={{
+          ...baseProperty,
+          amenities: [{ id: 1, amenity: { id: 1, name: "Pool" } }],
+          faqs: [
+            { id: 1, question: "Overview Q", answer: "A", section: "overview", sortOrder: 0 },
+            { id: 2, question: "Amenity Q", answer: "A", section: "amenities", sortOrder: 0 },
+          ],
+        }}
+      />
+    );
+    expect(screen.getByText("Overview Q")).toBeDefined();
+    expect(screen.queryByText("Amenity Q")).toBeNull();
+  });
+
   it("curates the sidebar for commercial: area, washrooms, floors, furnishing", () => {
     const office = {
       ...baseProperty,

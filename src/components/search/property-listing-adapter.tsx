@@ -446,12 +446,18 @@ export type CardSectionLink = { href: string; label: string; icon: React.ReactNo
  * Amenities (list responses carry no amenity data) and shows the plan link
  * only when plan data exists — mirroring the detail-page visibility gate.
  */
+/** Rent listings are one page: section links jump to anchors on it. */
+export function getCardSectionHref(item: PropertySearchItem, detailPath: string, section: string): string {
+  return isRentListing(item.posttype) ? `${detailPath}#${section}` : `${detailPath}/${section}`;
+}
+
 export function getCardSectionLinks(item: PropertySearchItem, detailPath: string): CardSectionLink[] {
+  const href = (section: string) => getCardSectionHref(item, detailPath, section);
   const links: CardSectionLink[] = [
-    { href: `${detailPath}/amenities`, label: "Amenities", icon: <Sparkles className="w-3.5! h-3.5!" /> },
-    { href: `${detailPath}/floor-plan`, label: getFloorPlanLabel(item.propertyType), icon: <Grid3X3 className="w-3.5! h-3.5!" /> },
-    { href: `${detailPath}/locality`, label: "Locality", icon: <MapPinned className="w-3.5! h-3.5!" /> },
-    { href: `${detailPath}/photos`, label: "Photos", icon: <Images className="w-3.5! h-3.5!" /> },
+    { href: href("amenities"), label: "Amenities", icon: <Sparkles className="w-3.5! h-3.5!" /> },
+    { href: href("floor-plan"), label: getFloorPlanLabel(item.propertyType), icon: <Grid3X3 className="w-3.5! h-3.5!" /> },
+    { href: href("locality"), label: "Locality", icon: <MapPinned className="w-3.5! h-3.5!" /> },
+    { href: href("photos"), label: "Photos", icon: <Images className="w-3.5! h-3.5!" /> },
   ];
   const isLandCard = item.propertyType === "plot" || item.propertyType === "farmland";
   if (!isLandCard) return links;
@@ -462,7 +468,7 @@ export function getCardSectionLinks(item: PropertySearchItem, detailPath: string
   );
   return links.filter((link) => {
     if (link.label === "Amenities") return false;
-    if (link.href === `${detailPath}/floor-plan`) return showPlan;
+    if (link.href === href("floor-plan")) return showPlan;
     return true;
   });
 }
@@ -479,7 +485,7 @@ export function isRentListing(posttype: unknown): boolean {
 export function PropertyListingCard({ item, priority = false }: { item: PropertySearchItem; priority?: boolean }) {
   const router = useRouter();
   const detailPath = getDetailPath(item);
-  const photosPath = `${detailPath}/photos`;
+  const photosPath = getCardSectionHref(item, detailPath, "photos");
   const locationLabel = getLocationLabel(item);
   const reraVerified = isReraVerified(item);
   const conditionBadge = isRentListing(item.posttype) ? null : getConditionBadge(item);

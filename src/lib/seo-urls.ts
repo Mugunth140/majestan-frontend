@@ -54,6 +54,18 @@ export function isSinglePageType(propertyType: string): boolean {
   return SINGLE_PAGE_TYPES.has(propertyType);
 }
 
+/** Rent listings of every type render as one anchored page. */
+export function isRentListingType(listingType: unknown): boolean {
+  return typeof listingType === "string" && listingType.trim().toLowerCase() === "rent";
+}
+
+export function isSinglePageProperty(property: {
+  propertyType: string;
+  listingType?: string | null;
+}): boolean {
+  return isSinglePageType(property.propertyType) || isRentListingType(property.listingType);
+}
+
 export function toLocationSlug(value: string): string {
   return value
     .trim()

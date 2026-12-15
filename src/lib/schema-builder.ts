@@ -44,7 +44,9 @@ export function buildRealEstateSchema(record: Data, seo: Data = record.seoEngine
   if (area) home.floorSize={'@type':'QuantitativeValue',value:area,unitCode:'FTK'};
   // No BreadcrumbList here: the page's visible breadcrumb writes the only one.
   const graph: Data[] = [home];
-  graph.push({'@type':'RealEstateListing',name,url:parent,mainEntity:{'@id':homeId},...(record.projectType ? (low>0 ? {offers:{'@type':'AggregateOffer',lowPrice:low,highPrice:high,priceCurrency:'INR',availability}} : {}) : price>0 ? {offers:{'@type':'Offer',price,priceCurrency:'INR',availability,itemOffered:{'@id':homeId}}} : {})});
+  // Rent is a monthly lease price, not a sale price.
+  const lease = renting ? {businessFunction:'http://purl.org/goodrelations/v1#LeaseOut',priceSpecification:{'@type':'UnitPriceSpecification',price,priceCurrency:'INR',unitCode:'MON',referenceQuantity:{'@type':'QuantitativeValue',value:1,unitCode:'MON'}}} : {};
+  graph.push({'@type':'RealEstateListing',name,url:parent,mainEntity:{'@id':homeId},...(record.projectType ? (low>0 ? {offers:{'@type':'AggregateOffer',lowPrice:low,highPrice:high,priceCurrency:'INR',availability}} : {}) : price>0 ? {offers:{'@type':'Offer',price,priceCurrency:'INR',availability,...lease,itemOffered:{'@id':homeId}}} : {})});
   const pageSeo = section ? sectionSeo({ ...record, seoEngine: seo }, section) : seo;
   let custom = pageSeo.schema_overrides ?? pageSeo.custom_schema_json ?? pageSeo.json_ld ?? pageSeo.jsonLd;
   if(typeof custom==='string') {try {custom=JSON.parse(custom);} catch {custom=null;}}

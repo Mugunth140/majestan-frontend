@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodeRouteSegment, isSinglePageType, SINGLE_PAGE_TYPES } from "./seo-urls";
+import { decodeRouteSegment, isSinglePageProperty, isSinglePageType, SINGLE_PAGE_TYPES } from "./seo-urls";
 
 describe("isSinglePageType", () => {
   it.each(["plot", "farmland", "commercial", "industrial", "coworking", "other"])(
@@ -79,5 +79,19 @@ describe("buildResaleSlug", () => {
     expect(buildResaleSlug("farmlands", "coimbatore", "thondamuthur", "1-acre-to-2-acres"))
       .toBe("1-acre-to-2-acres-farmlands-for-resale-in-thondamuthur-coimbatore");
     expect(buildResaleSlug("apartments", "Coimbatore")).toBe("apartments-for-resale-in-coimbatore");
+  });
+});
+
+describe("isSinglePageProperty", () => {
+  it.each(["apartment", "villa", "individual_portion", "portion", "farm_house"])(
+    "renders a rent %s as one page",
+    (propertyType) => expect(isSinglePageProperty({ propertyType, listingType: "Rent" })).toBe(true)
+  );
+  it("keeps sale apartments multi-page", () => {
+    expect(isSinglePageProperty({ propertyType: "apartment", listingType: "Sell" })).toBe(false);
+    expect(isSinglePageProperty({ propertyType: "apartment" })).toBe(false);
+  });
+  it("keeps single-page types single-page for sale", () => {
+    expect(isSinglePageProperty({ propertyType: "plot", listingType: "Sell" })).toBe(true);
   });
 });

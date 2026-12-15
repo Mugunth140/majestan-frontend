@@ -135,6 +135,11 @@ export function withSeo<T extends Record<string, any>>(
   };
   const result: any = {
     ...record,
+    // Rent listing titles are often the owner's name; the engine supplies a
+    // public name built from the listing ("15,000 Sq.Ft Warehouse").
+    ...(typeof seo.display_name === "string" && seo.display_name.trim()
+      ? { title: seo.display_name.trim() }
+      : {}),
     seoEngine: seo,
     seo: {
       ...record.seo,

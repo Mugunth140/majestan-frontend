@@ -192,7 +192,7 @@ type StoredLocality = {
   connectivity?: { icon?: string; label: string; detail: string }[];
 };
 
-export function LocalitySection({ property, embedded = false, hideContact = false }: LocalitySectionProps & { /** Stacked on the single-page overview: skip the trailing CTA (one page-level CTA instead). */ embedded?: boolean }) {
+export function LocalitySection({ property, embedded = false, hideContact = false, heading }: LocalitySectionProps & { /** Stacked on the single-page overview: skip the trailing CTA (one page-level CTA instead). */ embedded?: boolean; /** SEO heading override for the nearby-places panel (rent one-page listings). */ heading?: string }) {
   const localityData = property.locations?.[0]?.localityData as StoredLocality | undefined;
   const customCategories = localityData?.categories || (property.seo?.seoData?.locality as StoredLocality | undefined)?.categories;
   const categories: LocalityCategory[] = customCategories && customCategories.length > 0
@@ -227,7 +227,7 @@ export function LocalitySection({ property, embedded = false, hideContact = fals
       )}
       {!embedded && localityName && <LocalityTeaser locality={localityName} city={property.city} full />}
       <PlaceDistanceSearch lat={lat} lng={lng} locality={localityName} city={property.city} state={property.state} />
-      <Panel id="property-nearby" title="Nearby places">
+      <Panel id="property-nearby" title={heading ?? "Nearby places"}>
         <div className="mt-6! grid! grid-cols-1! sm:grid-cols-2! gap-x-8! gap-y-6!">
           {categories.map((category) => (
             <section key={category.title} className="min-w-0! border-t! border-[#e2e9f4]! pt-5!">

@@ -257,6 +257,16 @@ describe("getCardSpecCells", () => {
 });
 
 describe("getCardSectionLinks", () => {
+  it("links rent cards to sections on the one-page listing", () => {
+    const links = getCardSectionLinks({ ...baseItem, posttype: "Rent" }, "/x");
+    expect(links.map((l) => l.href)).toEqual(["/x#amenities", "/x#floor-plan", "/x#locality", "/x#photos"]);
+  });
+
+  it("keeps sub-page links on sale cards", () => {
+    const links = getCardSectionLinks(baseItem, "/x");
+    expect(links.map((l) => l.href)).toEqual(["/x/amenities", "/x/floor-plan", "/x/locality", "/x/photos"]);
+  });
+
   it("labels the plan link Floor Plan for commercial", () => {
     const links = getCardSectionLinks({ ...baseItem, propertyType: "commercial" }, "/x");
     expect(links.find((l) => l.href === "/x/floor-plan")?.label).toBe("Floor Plan");

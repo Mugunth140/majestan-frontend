@@ -125,15 +125,17 @@ function getAmenityCategories(property: SeoProperty): AmenityCategory[] {
 type AmenitiesSectionProps = {
   property: SeoProperty;
   embedded?: boolean;
+  /** SEO heading override for the first panel (rent one-page listings). */
+  heading?: string;
 };
 
-export function AmenitiesSection({ property, embedded = false }: AmenitiesSectionProps) {
+export function AmenitiesSection({ property, embedded = false, heading }: AmenitiesSectionProps) {
   const categories = getAmenityCategories(property);
   const count = categories.reduce((total, category) => total + category.amenities.length, 0);
 
   return (
     <div className="flex! flex-col! gap-6! min-w-0!">
-      <Panel id="property-amenities" title="Amenities & Features" meta={count ? `${count} facilities at ${property.title}` : undefined}>
+      <Panel id="property-amenities" title={heading ?? "Amenities & Features"} meta={count ? `${count} facilities at ${property.title}` : undefined}>
         {count === 0 ? (
           <p className="mt-6! text-base! text-[#465066]! leading-relaxed!">
             Amenities have not been listed for this property yet. Contact us for more details.

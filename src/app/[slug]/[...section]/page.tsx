@@ -43,7 +43,7 @@ import {
 } from "@/lib/api/property-by-slug";
 import { buildFaqPageJsonLd } from "@/lib/faq-page-jsonld";
 import { resolveViewForPath } from "@/lib/site/route-resolver";
-import { PROPERTY_TYPES, decodeRouteSegment } from "@/lib/seo-urls";
+import { PROPERTY_TYPES, decodeRouteSegment, isRentListingType } from "@/lib/seo-urls";
 import { propertySectionBreadcrumbItems } from "@/lib/property-breadcrumbs";
 import { getVisibleSingleSections, workspaceAmenitySuffix } from "@/lib/property-sections";
 import {
@@ -639,6 +639,10 @@ export default async function PropertySectionPage({
     const visibleSections: string[] = getVisibleSingleSections(property);
     if (!visibleSections.includes(sectionKey)) {
       permanentRedirect(`/${property.canonicalSlug}`);
+    }
+    // Rent listings are one page: old sub-page links land on that section.
+    if (isRentListingType(property.listingType)) {
+      permanentRedirect(`/${property.canonicalSlug}#${sectionKey}`);
     }
 
     const rootSeo = await getEffectiveRootSeo(slug);

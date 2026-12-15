@@ -32,10 +32,10 @@ import {
   decodeRouteSegment,
   parsePseoSlug,
   buildResaleSlug,
-  isSinglePageType,
+  isSinglePageProperty,
   toLocationSlug,
 } from "@/lib/seo-urls";
-import { getVisibleSingleSections } from "@/lib/property-sections";
+import { getSinglePageFaqs, getVisibleSingleSections } from "@/lib/property-sections";
 import { propertyBreadcrumbItems } from "@/lib/property-breadcrumbs";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -540,13 +540,15 @@ export default async function SlugPage({
       engineSeo || undefined,
     );
     const breadcrumbItems = propertyBreadcrumbItems(property);
-    // Every property page renders exactly one FAQ block (overview FAQs at
-    // the end), so only those are marked up.
-    const isSingle = isSinglePageType(property.propertyType);
+    // Only FAQs visible on this page are marked up: overview FAQs, plus each
+    // stacked section's FAQs on single-page listings.
+    const isSingle = isSinglePageProperty(property);
     const faqJsonLd = engineSeo
       ? null
       : buildFaqPageJsonLd(
-          (property.faqs || []).filter((f) => f.section === "overview"),
+          isSingle
+            ? getSinglePageFaqs(property)
+            : (property.faqs || []).filter((f) => f.section === "overview"),
           `https://www.majestanrealty.com/${property.canonicalSlug}`,
         );
 

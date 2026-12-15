@@ -159,3 +159,45 @@ describe('core and service page editor', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+describe("rent listings in the property inventory", () => {
+  it("shows rent rows as automatic with no Edit button", async () => {
+    vi.mocked(seoApi).mockImplementation(async (path) => {
+      if (path === "options") return { cities: [], sublocations: [] };
+      if (path.startsWith("inventory/property"))
+        return {
+          items: [
+            {
+              id: 1,
+              name: "Rent flat",
+              type: "apartment",
+              listing_type: "Rent",
+              canonical_slug: "rent-flat",
+              seo_id: null,
+              seo_auto_only: 1,
+            },
+            {
+              id: 2,
+              name: "Sale flat",
+              type: "apartment",
+              listing_type: "Sell",
+              canonical_slug: "sale-flat",
+              seo_id: 9,
+              seo_auto_only: 0,
+            },
+          ],
+          total: 2,
+        };
+      return [];
+    });
+    render(<SeoWorkspace module="property" />);
+    const rentRow = (await screen.findByText("Rent flat")).closest("tr")!;
+    expect(within(rentRow).getByText("Auto")).toBeInTheDocument();
+    expect(within(rentRow).getByText("From template")).toBeInTheDocument();
+    expect(within(rentRow).queryByRole("button")).not.toBeInTheDocument();
+    const saleRow = screen.getByText("Sale flat").closest("tr")!;
+    expect(within(saleRow).getByText("Custom")).toBeInTheDocument();
+    expect(
+      within(saleRow).getByRole("button", { name: /Edit SEO for Sale flat/ }),
+    ).toBeInTheDocument();
+  });
+});

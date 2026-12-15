@@ -1232,6 +1232,14 @@ export function SeoWorkspace({
       setError((e as Error).message);
     }
   }
+  // Rent listings get all their SEO from the rent templates.
+  function autoOnly(row: Row) {
+    return (
+      module === "property" &&
+      tab === "inventory" &&
+      Boolean(row.seo_auto_only ?? row.listing_type === "Rent")
+    );
+  }
   function filter(key: string, value: string) {
     setFilters((f) => ({ ...f, [key]: value }));
     setPage(1);
@@ -1799,7 +1807,14 @@ export function SeoWorkspace({
                     <Table.Cell
                       className={`seo-actions-cell${module === "listing" && tab !== "templates" ? " seo-actions-multiple" : ""}`}
                     >
-                      {module === "technical" ? (
+                      {autoOnly(row) ? (
+                        <span
+                          className="seo-muted"
+                          title="Rent listings use the rent SEO templates"
+                        >
+                          From template
+                        </span>
+                      ) : module === "technical" ? (
                         <Button
                           variant="soft"
                           color="red"

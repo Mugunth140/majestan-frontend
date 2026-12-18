@@ -18,7 +18,6 @@ import {
   Files,
   House,
   LogOut,
-  MapPinned,
   PanelLeftClose,
   PanelLeftOpen,
   Settings2,
@@ -26,7 +25,6 @@ import {
 const links = [
   { title: "Projects", url: "/admin/projects/seo", Icon: Building2 },
   { title: "Properties", url: "/admin/properties/seo", Icon: House },
-  { title: "Listing pages", url: "/admin/seo", Icon: MapPinned },
   { title: "Core & service pages", url: "/admin/pages", Icon: Files },
   { title: "Blogs", url: "/admin/blogs", Icon: BookOpen },
   { title: "Technical SEO", url: "/admin/technical", Icon: Settings2 },

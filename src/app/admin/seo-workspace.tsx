@@ -125,11 +125,7 @@ function Check({
   return (
     <label className="seo-check">
       <AdminCheckbox
-        checked={
-          name === "show_live_market_snapshot" && form[name] === undefined
-            ? true
-            : Boolean(form[name])
-        }
+        checked={Boolean(form[name])}
         onChange={(e) => set(name, e.target.checked)}
       />
       {label}
@@ -198,12 +194,10 @@ function Faqs({
 }
 function Editor({
   initial,
-  options,
   onClose,
   onSaved,
 }: {
   initial: Row;
-  options: Row;
   onClose: () => void;
   onSaved: (saved?: Row) => void;
 }) {
@@ -261,8 +255,7 @@ function Editor({
       );
     return initialConfig[key.replace("_template", "")] || "";
   };
-  const listing = Boolean(initial.isListing || form.listing_id),
-    technical = form.scope === "technical",
+  const technical = form.scope === "technical",
     template = form.scope === "template",
     // Rent listings are one page: their templates have no sub-page formulas.
     rentTemplate =
@@ -337,8 +330,7 @@ function Editor({
         };
         body.section_seo = nextSections;
       }
-      const saved = listing ? await seoApi("listing-pages", body) :
-        await seoApi(
+      const saved = await seoApi(
           "configs/" + encodeURIComponent(form.config_key),
           body,
           "PUT",
@@ -379,8 +371,7 @@ function Editor({
               {initial.target?.name ||
                 initial.target?.title ||
                 form.public_path ||
-                form.config_key ||
-                "Create listing page"}
+                form.config_key}
             </Dialog.Title>
           </div>
           <Button
@@ -408,135 +399,6 @@ function Editor({
           </div>
         )}
         <form onSubmit={save}>
-          {listing && (
-            <section className="seo-panel">
-              <h3>Match live inventory</h3>
-              <div className="seo-form-grid">
-                <label className="seo-field">
-                  Inventory
-                  <AdminSelect
-                    value={form.inventory_kind || "property"}
-                    onChange={(e) => {
-                      set("inventory_kind", e.target.value);
-                      if (e.target.value === "project")
-                        set("transaction_intent", "buy");
-                    }}
-                  >
-                    <option value="property">Individual properties</option>
-                    <option value="project">Projects</option>
-                  </AdminSelect>
-                </label>
-                <label className="seo-field">
-                  Transaction intent
-                  <AdminSelect
-                    value={form.transaction_intent || "buy"}
-                    onChange={(e) => set("transaction_intent", e.target.value)}
-                  >
-                    {intents.map(([v, l]) => (
-                      <option key={v} value={v}>
-                        {l}
-                      </option>
-                    ))}
-                  </AdminSelect>
-                </label>
-                <label className="seo-field">
-                  {form.inventory_kind === "project"
-                    ? "Project type"
-                    : "Property type"}
-                  <AdminSelect
-                    value={
-                      form.inventory_kind === "project"
-                        ? form.project_type || ""
-                        : form.property_type === "individual_portion"
-                          ? "independent_house"
-                          : form.property_type || ""
-                    }
-                    onChange={(e) =>
-                      set(
-                        form.inventory_kind === "project"
-                          ? "project_type"
-                          : "property_type",
-                        e.target.value,
-                      )
-                    }
-                  >
-                    <option value="">All types</option>
-                    {Object.entries(labels)
-                      .filter(([v]) =>
-                        form.inventory_kind === "project"
-                          ? ["apartment", "villa", "plot"].includes(v)
-                          : v !== "individual_portion",
-                      )
-                      .map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                  </AdminSelect>
-                </label>
-                <label className="seo-field">
-                  City
-                  <AdminSelect
-                    value={form.city_id || ""}
-                    onChange={(e) => {
-                      set("city_id", Number(e.target.value));
-                      set("sublocation_id", null);
-                    }}
-                    required
-                  >
-                    <option value="">Choose city</option>
-                    {options.cities?.map((c: Row) => (
-                      <option value={c.id} key={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </AdminSelect>
-                </label>
-                <label className="seo-field">
-                  Sub-locality
-                  <AdminSelect
-                    value={form.sublocation_id || ""}
-                    onChange={(e) =>
-                      set("sublocation_id", Number(e.target.value) || null)
-                    }
-                  >
-                    <option value="">Entire city</option>
-                    {options.sublocations
-                      ?.filter((l: Row) => l.city_id === Number(form.city_id))
-                      .map((l: Row) => (
-                        <option value={l.id} key={l.id}>
-                          {l.name}
-                        </option>
-                      ))}
-                  </AdminSelect>
-                </label>
-                <label className="seo-field">
-                  Bedrooms
-                  <AdminSelect
-                    value={form.bedrooms ?? ""}
-                    onChange={(e) =>
-                      set(
-                        "bedrooms",
-                        e.target.value ? Number(e.target.value) : null,
-                      )
-                    }
-                  >
-                    <option value="">Any</option>
-                    <option value="1">1 BHK</option>
-                    <option value="2">2 BHK</option>
-                    <option value="3">3 BHK</option>
-                    <option value="4">4+ BHK</option>
-                  </AdminSelect>
-                </label>
-                <Check
-                  label="Show live market snapshot"
-                  name="show_live_market_snapshot"
-                  form={form}
-                  set={set}
-                />
-              </div>
-            </section>
-          )}
           {!technical && (
             <>
               <section className="seo-panel">
@@ -820,7 +682,7 @@ function Editor({
                   />
                   <small>One factual highlight per line.</small>
                 </label>
-                {(listing || form.scope === "page") && (
+                {form.scope === "page" && (
                   <>
                     <Field
                       label="Top introduction"
@@ -841,10 +703,8 @@ function Editor({
                   </>
                 )}
                 <Faqs
-                  items={listing ? form.locality_faqs || [] : form.faqs || []}
-                  onChange={(rows) =>
-                    set(listing ? "locality_faqs" : "faqs", rows)
-                  }
+                  items={form.faqs || []}
+                  onChange={(rows) => set("faqs", rows)}
                 />
               </section>
               {form.scope === "project" && (
@@ -955,35 +815,6 @@ function Editor({
                         in CRM.
                       </small>
                     </label>
-                  )}
-                  {listing && (
-                    <>
-                      <Check
-                        label="Automatically noindex when inventory is thin"
-                        name="thin_content_guard_enabled"
-                        form={form}
-                        set={set}
-                      />
-                      <Field
-                        label="Minimum active listings"
-                        name="minimum_active_listings"
-                        form={form}
-                        set={set}
-                        type="number"
-                      />
-                      <Check
-                        label="Pin indexable despite low inventory"
-                        name="pinned_indexable"
-                        form={form}
-                        set={set}
-                      />
-                      <Check
-                        label="Add FAQs from current inventory statistics"
-                        name="auto_stats_faqs"
-                        form={form}
-                        set={set}
-                      />
-                    </>
                   )}
                   <label className="seo-field">
                     Additional JSON-LD (JSON object)
@@ -1115,7 +946,7 @@ export function SeoWorkspace({
   module,
   initialId,
 }: {
-  module: "project" | "property" | "listing" | "page" | "technical";
+  module: "project" | "property" | "page" | "technical";
   initialId?: string;
 }) {
   const [options, setOptions] = useState<Row>({}),
@@ -1183,7 +1014,6 @@ export function SeoWorkspace({
               "?" +
               new URLSearchParams({ ...filters, page: String(page) }),
           );
-        else if (module === "listing") data = await seoApi("listing-pages");
         else if (module === "page") data = await seoApi("configs?scope=page");
         else data = await seoApi("redirects");
         if (live) {
@@ -1216,7 +1046,6 @@ export function SeoWorkspace({
   const titles = {
     project: "Projects SEO",
     property: "Properties SEO",
-    listing: "Sub-locality listing pages",
     page: "Core & service pages",
     technical: "Technical SEO & AI search",
   };
@@ -1257,41 +1086,13 @@ export function SeoWorkspace({
                 ? "Manage search appearance for your live projects."
                 : module === "property"
                   ? "Manage search appearance for your live properties."
-                  : module === "listing"
-                    ? "Match search pages to inventory and manage locality SEO."
-                    : module === "page"
-                      ? "Manage SEO for your core website and service pages."
-                      : "Manage redirects, crawler access and sitemap settings."}
+                  : module === "page"
+                    ? "Manage SEO for your core website and service pages."
+                    : "Manage redirects, crawler access and sitemap settings."}
             </p>
           </div>
-          {module === "listing" && (
-            <Button
-              className="seo-button"
-              onClick={() =>
-                setEditor({
-                  isListing: true,
-                  scope: "listing",
-                  inventory_kind: "property",
-                  transaction_intent: "buy",
-                  show_live_market_snapshot: true,
-                  city_id: options.cities?.find(
-                    (c: Row) => c.name === "Coimbatore",
-                  )?.id,
-                  robots_index: 1,
-                  robots_follow: 1,
-                  auto_stats_faqs: true,
-                  thin_content_guard_enabled: true,
-                  minimum_active_listings: 2,
-                  pinned_indexable: false,
-                  revision: 0,
-                })
-              }
-            >
-              Create listing rule
-            </Button>
-          )}
         </div>
-        {(inventory || module === "listing") && (
+        {inventory && (
           <Tabs.Root
             value={tab}
             onValueChange={(next) => {
@@ -1301,7 +1102,7 @@ export function SeoWorkspace({
           >
             <Tabs.List aria-label="Inventory views">
               <Tabs.Trigger value="inventory">
-                {inventory ? "Live inventory" : "Listing rules"}
+                Live inventory
               </Tabs.Trigger>
               <Tabs.Trigger value="templates">Auto SEO templates</Tabs.Trigger>
             </Tabs.List>
@@ -1563,16 +1364,12 @@ export function SeoWorkspace({
         ) : items.length === 0 ? (
           <div className="seo-empty">
             <h3>
-              {module === "listing"
-                ? "No listing rules."
-                : module === "technical"
-                  ? "No redirects yet."
-                  : "No matching records."}
+              {module === "technical"
+                ? "No redirects yet."
+                : "No matching records."}
             </h3>
             <p>
-              {module === "listing"
-                ? "Create a rule to connect a search page to live inventory."
-                : "Adjust your filters or add settings above."}
+              Adjust your filters or add settings above.
             </p>
           </div>
         ) : (
@@ -1703,11 +1500,9 @@ export function SeoWorkspace({
                       )}
                       {tab === "templates" ? (
                         <span className="seo-record-detail">
-                          {row.settings?.scope === "listing"
-                            ? "Listing page"
-                            : row.settings?.scope === "project"
-                              ? "Project"
-                              : "Property"}
+                          {row.settings?.scope === "project"
+                            ? "Project"
+                            : "Property"}
                         </span>
                       ) : row.transaction_intent ? (
                         <span className="seo-record-detail">
@@ -1805,7 +1600,7 @@ export function SeoWorkspace({
                       </Badge>
                     </Table.Cell>
                     <Table.Cell
-                      className={`seo-actions-cell${module === "listing" && tab !== "templates" ? " seo-actions-multiple" : ""}`}
+                      className="seo-actions-cell"
                     >
                       {autoOnly(row) ? (
                         <span
@@ -1842,27 +1637,6 @@ export function SeoWorkspace({
                           aria-label={`Edit SEO for ${row.name || row.public_path || (tab === "templates" ? templateName(row) : row.config_key)}`}
                         >
                           <Pencil size={12} aria-hidden="true" /> Edit
-                        </Button>
-                      )}
-                      {module === "listing" && tab !== "templates" && (
-                        <Button
-                          variant="soft"
-                          color="red"
-                          className="seo-row-action seo-danger"
-                          onClick={async () => {
-                            try {
-                              await seoApi(
-                                "listing-pages/" + row.listing_id,
-                                undefined,
-                                "DELETE",
-                              );
-                              refresh();
-                            } catch (e) {
-                              setError((e as Error).message);
-                            }
-                          }}
-                        >
-                          <Trash2 size={12} aria-hidden="true" /> Remove rule
                         </Button>
                       )}
                     </Table.Cell>
@@ -1923,7 +1697,6 @@ export function SeoWorkspace({
         ) : (
           <Editor
             initial={editor}
-            options={options}
             onClose={() => setEditor(null)}
             onSaved={refresh}
           />

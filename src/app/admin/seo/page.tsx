@@ -1,2 +1,5 @@
-import { SeoWorkspace } from '../seo-workspace';
-export default function Page(){return <SeoWorkspace module="listing"/>;}
+import { redirect } from "next/navigation";
+// Listing pages are automatic; their SEO has no admin screen.
+export default function Page() {
+  redirect("/admin/projects/seo");
+}

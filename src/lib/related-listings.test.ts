@@ -58,4 +58,18 @@ describe("relatedListingLinks", () => {
     const types = groups.find((g) => g.title === "Other property types")!;
     expect(types.links.map((l) => l.href)).toEqual(["/apartments-for-sale-in-coimbatore", "/villas-for-sale-in-coimbatore"]);
   });
+
+  it("labels_use_the_heading_wording_for_types", () => {
+    const houses = [
+      c("Sell", "individual_portion", "Coimbatore", "Peelamedu", 2),
+      c("Sell", "individual_portion", "Coimbatore", "Ganapathy", 2),
+      c("Sell", "apartment", "Coimbatore", "Peelamedu", 2),
+    ];
+    const fromHouses = relatedListingLinks(houses, page("independent-houses-for-sale-in-peelamedu-coimbatore"));
+    expect(fromHouses[0].links[0].label).toBe("Independent Houses in Ganapathy");
+    const fromFlats = relatedListingLinks(houses, page("apartments-for-sale-in-peelamedu-coimbatore"));
+    expect(fromFlats.find((g) => g.title === "Other property types")!.links[0].label).toBe(
+      "Independent Houses for Sale in Peelamedu",
+    );
+  });
 });

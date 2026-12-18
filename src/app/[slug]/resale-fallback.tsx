@@ -4,7 +4,7 @@ import {
   type PropertySearchItem,
   type PropertySearchParams,
 } from "@/lib/api";
-import { buildPseoSlug, type ParsedPseoSlug } from "@/lib/seo-urls";
+import { buildPseoSlug, listingTypeLabel, type ParsedPseoSlug } from "@/lib/seo-urls";
 import { PropertyListingCard } from "@/components/search/property-listing-adapter";
 
 export type ResaleFallback = {
@@ -54,14 +54,15 @@ export async function loadResaleFallback(
     }
   }
 
-  const label = pseo.propertyLabel.toLowerCase();
+  const typeLabel = listingTypeLabel(pseo.propertyTypeSlug);
+  const label = typeLabel.toLowerCase();
   return {
     heading: `No resale ${label} here yet — nearby resale listings`,
     emptyHeading: `No resale ${label} here yet`,
     items,
     saleHref:
       "/" + buildPseoSlug("Sell", pseo.propertyTypeSlug, pseo.city, pseo.sublocation),
-    saleLabel: `${pseo.propertyLabel} for sale in ${locationLabel}`,
+    saleLabel: `${typeLabel} for sale in ${locationLabel}`,
   };
 }
 

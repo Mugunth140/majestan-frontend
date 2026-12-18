@@ -1,4 +1,4 @@
-import { buildPseoSlug, PROPERTY_TYPES, toLocationSlug, type ParsedPseoSlug, type PropertyTypeSlug } from "@/lib/seo-urls";
+import { buildPseoSlug, listingTypeLabel, PROPERTY_TYPES, toLocationSlug, type ParsedPseoSlug, type PropertyTypeSlug } from "@/lib/seo-urls";
 import { displayName, localityName, type InventoryCount, type PopularLink } from "@/lib/popular-searches";
 
 export type RelatedGroup = { title: string; links: PopularLink[] };
@@ -51,7 +51,7 @@ export function relatedListingLinks(counts: InventoryCount[], pseo: ParsedPseoSl
     groups.push({
       title: "Other localities",
       links: localities.slice(0, MAX_LINKS).map((slug) => ({
-        label: `${pseo.propertyLabel} in ${names.get(slug)}`,
+        label: `${listingTypeLabel(pseo.propertyTypeSlug)} in ${names.get(slug)}`,
         href: "/" + buildPseoSlug(pseo.listingType, pseo.propertyTypeSlug, pseo.city, slug),
       })),
     });
@@ -66,7 +66,7 @@ export function relatedListingLinks(counts: InventoryCount[], pseo: ParsedPseoSl
       links: types.slice(0, MAX_LINKS).map((t) => {
         const slug = TYPE_SLUG.get(t)!;
         return {
-          label: `${PROPERTY_TYPES[slug].label} for ${word(pseo.listingType)} in ${placeLabel}`,
+          label: `${listingTypeLabel(slug)} for ${word(pseo.listingType)} in ${placeLabel}`,
           href: "/" + buildPseoSlug(pseo.listingType, slug, pseo.city, here || undefined),
         };
       }),

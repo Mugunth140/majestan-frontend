@@ -38,6 +38,7 @@ import {
   buildResaleSlug,
   isSinglePageProperty,
   toLocationSlug,
+  listingTypeLabel,
 } from "@/lib/seo-urls";
 import { getSinglePageFaqs, getVisibleSingleSections } from "@/lib/property-sections";
 import { propertyBreadcrumbItems } from "@/lib/property-breadcrumbs";
@@ -718,7 +719,7 @@ async function ResaleLinksSection({
           ? undefined
           : {
               href: "/" + buildResaleSlug(pseo.propertyTypeSlug, pseo.city || "coimbatore", pseo.sublocation),
-              label: `${pseo.propertyLabel} for resale in ${subLabel ? subLabel + ", " : ""}${cityLabel}`,
+              label: `${listingTypeLabel(pseo.propertyTypeSlug)} for resale in ${subLabel ? subLabel + ", " : ""}${cityLabel}`,
             }
       }
     />
@@ -862,7 +863,8 @@ async function PseoListingSection({
     const itemListJsonLd = {
       "@context": "https://schema.org",
       "@type": "ItemList",
-      name: `${bhkPart}${pseo.propertyLabel} ${listingWord} in ${subLabel ? subLabel + ", " : ""}${cityLabel}`,
+      // Named like the heading: a use hub by its use, a type by its heading label.
+      name: `${bhkPart}${pseo.use ? pseo.propertyLabel : listingTypeLabel(pseo.propertyTypeSlug)} ${listingWord} in ${subLabel ? subLabel + ", " : ""}${cityLabel}`,
       url: `https://www.majestanrealty.com/${slug}${qPage > 1 ? "?page=" + qPage : ""}`,
       itemListElement: (initialData?.items || []).map(
         (item: any, index: number) => ({

@@ -23,6 +23,18 @@ export const PROPERTY_TYPES = {
   coworking: { apiValue: "coworking", label: "Coworking" },
 } as const;
 
+/**
+ * A type as listing-page headings name it (the SEO engine's TYPE_LABELS). The
+ * search UI keeps its own wording ("Individual Houses"); text that search
+ * engines read next to the heading must match it.
+ */
+const LISTING_HEADING_LABELS: Partial<Record<keyof typeof PROPERTY_TYPES, string>> = {
+  "independent-houses": "Independent Houses",
+  coworking: "Co-Working Spaces",
+};
+export const listingTypeLabel = (slug: keyof typeof PROPERTY_TYPES): string =>
+  LISTING_HEADING_LABELS[slug] ?? PROPERTY_TYPES[slug].label;
+
 export type ListingTypeSlug = (typeof LISTING_TYPES)[keyof typeof LISTING_TYPES];
 export type PropertyTypeSlug = keyof typeof PROPERTY_TYPES;
 

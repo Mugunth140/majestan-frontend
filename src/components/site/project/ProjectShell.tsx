@@ -1,6 +1,7 @@
 import { BadgeCheck, Download, MapPin } from "lucide-react";
 import type { ProjectDetail } from "@/lib/api/projects";
 import { ProjectAside } from "@/components/site/project/ProjectAside";
+import { formatLocationLine } from "@/lib/location-display";
 
 /**
  * Two-column frame shared by the overview and every sub-page: sections down
@@ -42,14 +43,12 @@ export function ProjectTitleRow({
   project: ProjectDetail;
   heading: string;
 }) {
-  const region = [
-    project.sublocation,
-    project.city,
-    project.state,
-    project.pincode,
-  ]
-    .filter(Boolean)
-    .join(", ");
+  const region = formatLocationLine({
+    sublocation: project.sublocation,
+    city: project.city,
+    state: project.state,
+    pincode: project.pincode,
+  });
   const rera = (project.reraNumber || "").trim();
 
   return (

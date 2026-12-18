@@ -12,20 +12,19 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.majestanrealty.com"),
   title: {
-    default: "Majestan Realty | Properties in Coimbatore",
+    default: "Majestan Realty | Properties in Coimbatore, Chennai & Bangalore",
     template: "%s | Majestan Realty",
   },
   description:
-    "Buy, rent, and sell apartments, villas, plots, commercial spaces, and industrial properties in Coimbatore with Majestan Realty.",
+    "Buy, rent, and sell apartments, villas, plots, commercial spaces, and industrial properties in Coimbatore, Chennai and Bangalore with Majestan Realty.",
   applicationName: "Majestan Realty",
+  // Every page inherits these: they name all three cities, so a Chennai or
+  // Bangalore page doesn't claim Coimbatore keywords.
   keywords: [
-    "Coimbatore real estate",
-    "apartments in Coimbatore",
-    "villas in Coimbatore",
-    "plots in Coimbatore",
-    "commercial property Coimbatore",
-    "industrial property Coimbatore",
     "Majestan Realty",
+    "real estate in Coimbatore",
+    "real estate in Chennai",
+    "real estate in Bangalore",
   ],
   icons: {
     icon: [
@@ -44,9 +43,9 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: "https://www.majestanrealty.com",
     siteName: "Majestan Realty",
-    title: "Majestan Realty | Properties in Coimbatore",
+    title: "Majestan Realty | Properties in Coimbatore, Chennai & Bangalore",
     description:
-      "Trusted real estate partner for buying, renting, and selling properties in Coimbatore.",
+      "Trusted real estate partner for buying, renting, and selling properties in Coimbatore, Chennai and Bangalore.",
     images: [
       {
         url: "/assets/images/logo/logo.png",
@@ -58,9 +57,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Majestan Realty | Properties in Coimbatore",
+    title: "Majestan Realty | Properties in Coimbatore, Chennai & Bangalore",
     description:
-      "Browse verified property listings and services in Coimbatore with Majestan Realty.",
+      "Browse verified property listings and services in Coimbatore, Chennai and Bangalore with Majestan Realty.",
     images: ["/assets/images/logo/logo.png"],
   },
   robots: {
@@ -126,6 +125,7 @@ export default async function RootLayout({
       addressRegion: "Tamil Nadu",
       addressCountry: "IN",
     },
+    areaServed: ["Coimbatore", "Chennai", "Bangalore"].map((name) => ({ "@type": "City", name })),
     // The profiles linked in the site footer (no LinkedIn page is linked there).
     sameAs: [
       "https://www.facebook.com/share/1Bz4FQeYEu/",

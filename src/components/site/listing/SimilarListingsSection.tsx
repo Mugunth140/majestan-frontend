@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, MapPin } from "lucide-react";
 import type { SimilarProject, SimilarProperty } from "@/lib/api/similar";
 import { ListingImage } from "@/components/site/listing/ListingImage";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
+import { formatLocationLine } from "@/lib/location-display";
 
 /*
  * "Similar properties / projects", drawn in the listing pages' own language:
@@ -166,7 +167,7 @@ function ProjectCard({ item }: { item: SimilarProject }) {
         />
       }
       title={item.name}
-      location={[item.sublocation, item.city].filter(Boolean).join(", ") || null}
+      location={formatLocationLine({ sublocation: item.sublocation, city: item.city }) || null}
       price={formatPriceRange(r?.minPrice, r?.maxPrice)}
       facts={facts}
     />

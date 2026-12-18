@@ -9,13 +9,14 @@ import {
   visibleConnectivity,
   visibleNearby,
 } from "@/components/site/project/overview/location-parts";
+import { formatLocationLine } from "@/lib/location-display";
 
 /**
  * Locality sub-page. The overview shows a trimmed version of the same lists,
  * built by the same helpers, so the two pages cannot disagree on a fact.
  */
 export async function ProjectLocalitySection({ project }: { project: ProjectDetail }) {
-  const place = [project.sublocation, project.city].filter(Boolean).join(", ");
+  const place = formatLocationLine({ sublocation: project.sublocation, city: project.city });
   const label = place || project.name;
   const coords = projectCoordinates(project);
   const connectivity = visibleConnectivity(project.connectivity);

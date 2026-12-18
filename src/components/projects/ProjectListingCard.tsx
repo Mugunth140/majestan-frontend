@@ -378,11 +378,17 @@ export function ProjectListingCard({ item, priority = false }: { item: ProjectLi
         {/* On mobile the condition badge sits beside the title; social controls overlay the photo. */}
         <div className="flex! items-start! gap-2! min-w-0!">
           <div className="min-w-0! flex-1!">
-            <div onClick={navigateToDetail} className="no-underline! cursor-pointer!">
+            {/* A real link, not only the card's click handler: crawlers follow
+                hrefs, and Chennai and Bangalore listing pages are all projects. */}
+            <Link
+              href={detailPath}
+              onClick={(e) => e.stopPropagation()}
+              className="block! no-underline! text-inherit! cursor-pointer!"
+            >
               <h3 className="m-0! text-lg! font-semibold! tracking-[-0.02em]! text-[#0a0f1c]! line-clamp-2! lg:line-clamp-1! leading-snug! hover:text-[#1645bf]! transition-colors! duration-150!">
                 {item.name}
               </h3>
-            </div>
+            </Link>
             <p className="flex! items-center! gap-1.5! mt-1! text-[13px]! text-[#465066]! min-w-0!">
               <MapPin className="w-3.5! h-3.5! text-gray-500! shrink-0!" />
               <span className="truncate!">{locationLabel}</span>

@@ -14,6 +14,7 @@ import {
   PanelEmpty,
   PanelLink,
 } from "@/components/site/project/overview/overview-ui";
+import { formatLocationLine } from "@/lib/location-display";
 
 /**
  * Overview preview of the location: the locality write-up, the travel times
@@ -26,7 +27,7 @@ export async function LocationOverview({ project }: { project: ProjectDetail }) 
   const nearby = visibleNearby(project.nearbyCategories).slice(0, 6);
   const about = await getLocalityDescription(project.sublocation, project.city);
   const empty = !about && connectivity.length === 0 && nearby.length === 0;
-  const place = [project.sublocation, project.city].filter(Boolean).join(", ");
+  const place = formatLocationLine({ sublocation: project.sublocation, city: project.city });
 
   return (
     <Panel

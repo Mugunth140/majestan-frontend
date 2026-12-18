@@ -8,6 +8,7 @@ import { emi } from "@/lib/emi";
 import { possessionLabel, projectTypeLabel } from "@/lib/project-overview";
 import { ListingImage } from "@/components/site/listing/ListingImage";
 import { getPlaceholderImage } from "@/lib/placeholder-images";
+import { formatLocationLine } from "@/lib/location-display";
 
 type FeaturedProjectsSectionProps = {
   projects: ProjectListItem[];
@@ -116,7 +117,7 @@ function ProjectCard({ project }: { project: ProjectListItem }) {
   const price = formatINRRange(project.ranges?.minPrice ?? null, project.ranges?.maxPrice ?? null);
   const config = bhkLabel(project.ranges?.bhk ?? []);
   const area = areaRangeLabel(project.ranges?.minArea ?? null, project.ranges?.maxArea ?? null);
-  const location = [project.sublocation, project.city].filter(Boolean).join(", ");
+  const location = formatLocationLine({ sublocation: project.sublocation, city: project.city });
   const status = project.possessionStatus ? possessionLabel(project.possessionStatus) : null;
   const href = `/${project.canonicalSlug || project.slug}`;
   const minPrice = project.ranges?.minPrice;

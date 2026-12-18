@@ -1,5 +1,5 @@
 import { buildPseoSlug, PROPERTY_TYPES, toLocationSlug, type ParsedPseoSlug, type PropertyTypeSlug } from "@/lib/seo-urls";
-import { localityName, type InventoryCount, type PopularLink } from "@/lib/popular-searches";
+import { displayName, localityName, type InventoryCount, type PopularLink } from "@/lib/popular-searches";
 
 export type RelatedGroup = { title: string; links: PopularLink[] };
 
@@ -10,7 +10,6 @@ const MAX_LINKS = 8;
 const TYPE_SLUG = new Map<string, PropertyTypeSlug>(
   (Object.entries(PROPERTY_TYPES) as [PropertyTypeSlug, { apiValue: string }][]).map(([slug, v]) => [v.apiValue, slug]),
 );
-const titleCase = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
 
 /** Sum counts by key, keep pages that can be indexed, largest first. */
 function ranked(rows: { key: string; n: number }[], min: number) {
@@ -35,12 +34,12 @@ export function relatedListingLinks(counts: InventoryCount[], pseo: ParsedPseoSl
   const cityName = inCity[0].c;
   const placeSlug = (c: InventoryCount) => (c.s ? toLocationSlug(localityName(c.s, cityName)) : "");
   const names = new Map<string, string>();
-  for (const c of inCity) if (c.s) names.set(placeSlug(c), titleCase(localityName(c.s, cityName)));
+  for (const c of inCity) if (c.s) names.set(placeSlug(c), displayName(localityName(c.s, cityName)));
   const here = pseo.sublocation ?? "";
   // A city page has no locality: its own rows are every row of the city.
   const atPlace = (c: InventoryCount) => !here || placeSlug(c) === here;
   const ofType = (c: InventoryCount) => !pseo.propertyType || c.t === pseo.propertyType;
-  const placeLabel = here ? names.get(here) ?? titleCase(here.replace(/-/g, " ")) : cityName;
+  const placeLabel = here ? names.get(here) ?? displayName(here.replace(/-/g, " ")) : cityName;
   const word = (l: "Sell" | "Rent") => (l === "Rent" ? "Rent" : "Sale");
   const groups: RelatedGroup[] = [];
 

@@ -17,7 +17,7 @@ import { SitePage } from "@/components/site/layout/site-page";
 import { ListingSeoSection } from "@/components/seo/listing-seo-section";
 import { relatedListingLinks } from "@/lib/related-listings";
 import { fetchProjectInventory, fetchPseoInventorySnapshot } from "@/lib/pseo-inventory";
-import { aggregateInventory, projectInventoryRows } from "@/lib/popular-searches";
+import { aggregateInventory, displayName, projectInventoryRows } from "@/lib/popular-searches";
 import { SiteHeader } from "@/components/site/layout/site-header";
 import { SiteFooter } from "@/components/site/layout/site-footer";
 import {
@@ -831,8 +831,7 @@ async function PseoListingSection({
       ? pseo.city.charAt(0).toUpperCase() + pseo.city.slice(1)
       : "Coimbatore";
     const rawSubLabel = canonicalSubloc ? canonicalSubloc.replace(/-/g, " ") : roadLabel;
-    // Capitalise each word ("peelamedu" → "Peelamedu"); keep acronyms like "OMR".
-    const subLabel = rawSubLabel?.replace(/\b\w/g, (ch) => ch.toUpperCase());
+    const subLabel = rawSubLabel ? displayName(rawSubLabel) : undefined;
     const listingWord = isResale ? "for Resale" : pseo.listingType === "Rent" ? "for Rent" : "for Sale";
     const bhkPart = slugStep ? `${slugStep.label} ` : pseo.bedrooms ? `${pseo.bedrooms} BHK ` : "";
 

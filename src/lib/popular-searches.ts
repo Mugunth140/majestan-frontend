@@ -71,9 +71,17 @@ const TYPE_LABEL: Record<string, string> = {
 /** Tie-break order when two categories have the same number of listings. */
 const TYPE_ORDER = ["apartment", "villa", "individual_portion", "portion", "plot", "farmland", "commercial", "industrial", "coworking"];
 
-/** Tidy "saravanampatti" / "SAI BABA COLONY" into "Sai Baba Colony". */
-const displayName = (v: string) =>
-  v.trim().replace(/\s+/g, " ").toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
+/**
+ * A place name as headings show it (the SEO engine's displayName): every word
+ * starts upper case ("Saibaba colony" → "Saibaba Colony"). A shouted name
+ * ("SAI BABA COLONY", "GOBALAPURAM") is title-cased; a short one-word acronym
+ * ("SIDCO", "OMR") and mixed case ("RS Puram") are kept.
+ */
+export const displayName = (v: string) => {
+  const name = v.trim().replace(/\s+/g, " ");
+  const shouted = name === name.toUpperCase() && /[A-Z]{6}|[A-Z]\s+[A-Z]/.test(name);
+  return (shouted ? name.toLowerCase() : name).replace(/(^|[\s\-(./])([a-z])/g, (_, before, letter) => before + letter.toUpperCase());
+};
 
 /**
  * A locality without its city, as listing URLs name it: "Pallavaram, Chennai"

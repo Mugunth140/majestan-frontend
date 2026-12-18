@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateInventory, buildPopularSearches, projectInventoryRows } from "./popular-searches";
+import { aggregateInventory, buildPopularSearches, displayName, projectInventoryRows } from "./popular-searches";
 import { parsePseoSlug } from "./seo-urls";
 
 const row = (listingType: string, propertyType: string, locality: string | null, city = "Coimbatore") => ({
@@ -142,5 +142,22 @@ describe("projectInventoryRows", () => {
     const popular = buildPopularSearches(counts, "Chennai")!;
     expect(popular.city).toBe("Chennai");
     expect(popular.groups[0].links.map((l) => l.label)).toContain("Padur");
+  });
+});
+
+describe("displayName", () => {
+  it.each([
+    ["peelamedu", "Peelamedu"],
+    ["Thottipalayam pirivu", "Thottipalayam Pirivu"],
+    ["SAI BABA COLONY", "Sai Baba Colony"],
+    ["VELLAKINAR VILLAGE", "Vellakinar Village"],
+    ["GOBALAPURAM", "Gobalapuram"],
+    ["RS Puram", "RS Puram"],
+    ["r.s. puram", "R.S. Puram"],
+    ["SIDCO", "SIDCO"],
+    ["OMR", "OMR"],
+    ["  avinashi   road ", "Avinashi Road"],
+  ])("%s -> %s", (name, shown) => {
+    expect(displayName(name)).toBe(shown);
   });
 });

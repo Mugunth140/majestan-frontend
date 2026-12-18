@@ -14,6 +14,10 @@ import {
   SeoListingPage,
 } from "@/components/seo/seo-content";
 import { SitePage } from "@/components/site/layout/site-page";
+import { ListingSeoSection } from "@/components/seo/listing-seo-section";
+import { relatedListingLinks } from "@/lib/related-listings";
+import { fetchProjectInventory, fetchPseoInventorySnapshot } from "@/lib/pseo-inventory";
+import { aggregateInventory, projectInventoryRows } from "@/lib/popular-searches";
 import { SiteHeader } from "@/components/site/layout/site-header";
 import { SiteFooter } from "@/components/site/layout/site-footer";
 import {
@@ -394,36 +398,6 @@ export async function generateMetadata({
     return { alternates: { canonical: pathname } };
   }
 
-  // PSEO metadata — now uses canonical parsePseoSlug from seo-urls.ts
-  const pseo = parsePseoSlug(slug);
-  if (pseo) {
-    const canonicalSubloc = await resolveSublocName(
-      pseo.sublocation,
-      pseo.city || "coimbatore",
-    );
-    const locPart = canonicalSubloc ? `${canonicalSubloc}, ` : "";
-    const cityText = pseo.city
-      ? pseo.city.charAt(0).toUpperCase() + pseo.city.slice(1)
-      : "Coimbatore";
-    const bhkPart = pseo.bedrooms ? `${pseo.bedrooms} BHK ` : "";
-    const listingWord = pseo.listingType === "Rent" ? "for Rent" : "for Sale";
-    const canonicalUrl = `https://www.majestanrealty.com/${slug}`;
-
-    return {
-      title: `${bhkPart}${pseo.propertyLabel} ${listingWord} in ${locPart}${cityText} | Majestan Realty`,
-      description: `Explore top ${bhkPart.toLowerCase()}${pseo.propertyLabel.toLowerCase()} ${listingWord.toLowerCase()} in ${locPart}${cityText}. Find your dream property today with Majestan Realty.`,
-      alternates: { canonical: canonicalUrl },
-      // Index PSEO pages — they are inventory-gated so they have real listings
-      robots: { index: true, follow: true },
-      openGraph: {
-        title: `${bhkPart}${pseo.propertyLabel} ${listingWord} in ${locPart}${cityText} | Majestan Realty`,
-        description: `Explore top ${bhkPart.toLowerCase()}${pseo.propertyLabel.toLowerCase()} ${listingWord.toLowerCase()} in ${locPart}${cityText}.`,
-        url: canonicalUrl,
-        type: "website",
-      },
-    };
-  }
-
   return {
     title: "Page Not Found | Majestan Realty",
     robots: { index: false, follow: false },
@@ -503,12 +477,6 @@ export default async function SlugPage({
     await redirectOrNotFound(slug);
   if (engineSeo?.redirect) permanentRedirect(engineSeo.redirect);
   if (engineSeo?.gone) await redirectOrNotFound(slug);
-  if (engineSeo?.scope === "listing" && engineSeo.config_key) {
-    const query = await searchParams;
-    return (
-      <SeoListingPage seo={engineSeo} page={listingPageNumber(query?.page)} />
-    );
-  }
 
   let property: Awaited<ReturnType<typeof getPropertyBySeoSlug>> = null;
 
@@ -883,6 +851,15 @@ async function PseoListingSection({
       );
     }
 
+    // Intro, FAQs and related links describe the page itself, not a filtered view.
+    const showListingSeo = !hasQueryFilters;
+    const related = showListingSeo
+      ? await Promise.all([fetchPseoInventorySnapshot(), fetchProjectInventory()]).then(
+          ([snapshot, projects]) =>
+            relatedListingLinks(aggregateInventory([...(snapshot ?? []), ...projectInventoryRows(projects)]), pseo),
+        )
+      : [];
+
     const itemListJsonLd = {
       "@context": "https://schema.org",
       "@type": "ItemList",
@@ -951,10 +928,11 @@ async function PseoListingSection({
             />
           </Suspense>
         )}
+        {showListingSeo && <ListingSeoSection seo={listingSeo} related={related} />}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: jsonLd(listingStructuredData(listingSeo, itemListJsonLd)),
+            __html: jsonLd(listingStructuredData(listingSeo, itemListJsonLd, showListingSeo)),
           }}
         />
         <SiteFooter />

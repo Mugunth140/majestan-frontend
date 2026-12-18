@@ -354,20 +354,26 @@ export function isPageOwnedNode(node: unknown): boolean {
   return schemaTypes(node).includes("BreadcrumbList");
 }
 
+/**
+ * The engine's schema for a listing page, with the visible result list.
+ * FAQPage stays only when the page renders those FAQs (`faqsVisible`).
+ */
 export function listingStructuredData(
   seo: SeoSnapshot | null,
   itemList: Record<string, unknown>,
+  faqsVisible = false,
 ) {
   const graph = seo?.json_ld?.["@graph"];
   if (!Array.isArray(graph))
     return { "@context": "https://schema.org", ...itemList };
+  const keepFaqs = faqsVisible && (seo?.faqs?.length ?? 0) > 0;
   return {
     ...seo?.json_ld,
     "@graph": [
       ...graph.filter((node: any) => {
         const types = schemaTypes(node);
         return (
-          !types.includes("FAQPage") &&
+          (keepFaqs || !types.includes("FAQPage")) &&
           !types.includes("ItemList") &&
           !isPageOwnedNode(node)
         );

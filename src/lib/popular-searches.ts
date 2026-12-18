@@ -79,7 +79,7 @@ const displayName = (v: string) =>
  * A locality without its city, as listing URLs name it: "Pallavaram, Chennai"
  * and "Pallavaram" are one place (the backend's localityLabel does the same).
  */
-const localityName = (locality: string, city: string) => {
+export const localityName = (locality: string, city: string) => {
   const cleaned = locality.trim().replace(/[,\s]+$/, "");
   const escaped = city.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return cleaned.replace(new RegExp(`\\s*,\\s*${escaped}$`, "i"), "").trim() || cleaned;

@@ -6,6 +6,7 @@ import {
   withSeo,
   listingStructuredData,
 } from "./seo-engine";
+import type { SeoSnapshot } from "./seo-engine";
 
 vi.mock("next/navigation", () => ({
   notFound: () => {
@@ -179,6 +180,18 @@ describe("listing schema follows the visible page", () => {
     expect(JSON.stringify(schema)).toContain("Visible property");
     expect(JSON.stringify(schema)).not.toContain("FAQPage");
     expect(JSON.stringify(schema)).not.toContain("Stale result");
+  });
+});
+
+describe("listing FAQs shown on the page", () => {
+  const seo = {
+    faqs: [{ question: "How many?", answer: "Three." }],
+    json_ld: { "@graph": [{ "@type": "FAQPage", mainEntity: [{ name: "How many?" }] }] },
+  };
+  it("structured_data_keeps_faq_when_visible", () => {
+    expect(JSON.stringify(listingStructuredData(seo as SeoSnapshot, { "@type": "ItemList" }, true))).toContain("FAQPage");
+    expect(JSON.stringify(listingStructuredData({ ...seo, faqs: [] } as SeoSnapshot, { "@type": "ItemList" }, true))).not.toContain("FAQPage");
+    expect(JSON.stringify(listingStructuredData(seo as SeoSnapshot, { "@type": "ItemList" }))).not.toContain("FAQPage");
   });
 });
 

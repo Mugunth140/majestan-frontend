@@ -830,9 +830,9 @@ async function PseoListingSection({
     const cityLabel = pseo.city
       ? pseo.city.charAt(0).toUpperCase() + pseo.city.slice(1)
       : "Coimbatore";
-    const subLabel = canonicalSubloc
-      ? canonicalSubloc.replace(/-/g, " ")
-      : roadLabel;
+    const rawSubLabel = canonicalSubloc ? canonicalSubloc.replace(/-/g, " ") : roadLabel;
+    // Capitalise each word ("peelamedu" → "Peelamedu"); keep acronyms like "OMR".
+    const subLabel = rawSubLabel?.replace(/\b\w/g, (ch) => ch.toUpperCase());
     const listingWord = isResale ? "for Resale" : pseo.listingType === "Rent" ? "for Rent" : "for Sale";
     const bhkPart = slugStep ? `${slugStep.label} ` : pseo.bedrooms ? `${pseo.bedrooms} BHK ` : "";
 

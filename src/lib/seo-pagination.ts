@@ -7,6 +7,13 @@ export function listingPageNumber(value: string | string[] | undefined): number 
   return Number.isSafeInteger(number) && number > 0 ? number : 1;
 }
 
+const BRAND = " | Majestan Realty";
+/** "Flats in X | Majestan Realty" → "Flats in X – Page 2 | Majestan Realty": the page number stays visible. */
+function pagedTitle(title: string, page: number): string {
+  const base = title.endsWith(BRAND) ? title.slice(0, -BRAND.length) : title;
+  return `${base} – Page ${page}${title.endsWith(BRAND) ? BRAND : ""}`;
+}
+
 export function listingMetadata(seo: SeoSnapshot, page: number): Metadata {
   const metadata = seoMetadata(seo);
   if (page <= 1 || (seo.canonical_type && seo.canonical_type !== "self")) return metadata;
@@ -14,7 +21,7 @@ export function listingMetadata(seo: SeoSnapshot, page: number): Metadata {
   url.searchParams.set("page", String(page));
   return {
     ...metadata,
-    title: { absolute: `${seo.meta_title || seo.h1} | Page ${page}` },
+    title: { absolute: pagedTitle(seo.meta_title || seo.h1 || "", page) },
     alternates: { ...metadata.alternates, canonical: url.href },
     openGraph: { ...metadata.openGraph, url: url.href },
   };

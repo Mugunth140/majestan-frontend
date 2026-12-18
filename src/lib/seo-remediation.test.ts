@@ -11,6 +11,11 @@ describe('audited public SEO regressions', () => {
     const seo = { path: '/apartments-for-sale-in-kalapatti-coimbatore', meta_title: 'Kalapatti flats', canonical_type: 'self' };
     expect(listingMetadata(seo, 2).alternates?.canonical).toBe('https://www.majestanrealty.com/apartments-for-sale-in-kalapatti-coimbatore?page=2');
     expect(listingMetadata(seo, 1).alternates?.canonical).toBe('https://www.majestanrealty.com/apartments-for-sale-in-kalapatti-coimbatore');
+    const branded = { ...seo, meta_title: 'Apartments for Sale in Kalapatti, Coimbatore | Majestan Realty' };
+    expect(listingMetadata(branded, 2).title).toEqual({
+      absolute: 'Apartments for Sale in Kalapatti, Coimbatore – Page 2 | Majestan Realty',
+    });
+    expect(listingMetadata(seo, 3).title).toEqual({ absolute: 'Kalapatti flats – Page 3' });
     expect(listingPageNumber('Infinity')).toBe(1);
     expect(listingPageNumber('-1')).toBe(1);
   });

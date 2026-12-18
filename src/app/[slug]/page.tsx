@@ -851,8 +851,9 @@ async function PseoListingSection({
       );
     }
 
-    // Intro, FAQs and related links describe the page itself, not a filtered view.
-    const showListingSeo = !hasQueryFilters;
+    // Intro, FAQs and related links describe the page itself: not a filtered
+    // view, and only once (page 2 has its own canonical, so it would repeat them).
+    const showListingSeo = !hasQueryFilters && qPage === 1;
     const related = showListingSeo
       ? await Promise.all([fetchPseoInventorySnapshot(), fetchProjectInventory()]).then(
           ([snapshot, projects]) =>

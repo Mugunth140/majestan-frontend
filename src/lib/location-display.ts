@@ -109,7 +109,12 @@ function uniqueParts(parts: string[]): string[] {
 }
 
 export function formatLocationLine({ sublocation, city, state, pincode }: LocationParts): string {
-  return uniqueParts([clean(sublocation), clean(city), clean(state), clean(pincode)].filter(Boolean)).join(", ");
+  // Some localities are stored with their city ("Pallavaram, Chennai"), which
+  // printed "Pallavaram, Chennai, Chennai": compare the comma-separated pieces.
+  const parts = [sublocation, city, state, pincode].flatMap((part) =>
+    clean(part).split(",").map((piece) => piece.trim()),
+  );
+  return uniqueParts(parts.filter(Boolean)).join(", ");
 }
 
 export function capFirst(s: string): string {

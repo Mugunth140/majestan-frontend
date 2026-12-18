@@ -109,6 +109,7 @@ export default async function RootLayout({
     ...(inventorySnapshot ?? []),
     ...projectInventoryRows(projectInventory),
   ]);
+  const inventoryCities = [...new Set(inventoryCounts.map((c) => c.c))];
 
   const defaultOrgJsonLd = {
     "@context": "https://schema.org",
@@ -175,7 +176,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
         <QueryProvider>
-          <LocationProvider>
+          <LocationProvider pageCities={inventoryCities}>
             <PopularSearchesProvider counts={inventoryCounts}>
               {children}
               <GlobalWhatsAppEnquiry />

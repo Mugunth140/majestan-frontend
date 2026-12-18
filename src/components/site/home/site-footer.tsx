@@ -3,55 +3,7 @@ import Link from "next/link";
 import { Mail, Phone } from "lucide-react";
 import Image from "next/image";
 import { PopularSearches } from "./popular-searches";
-
-const city = "coimbatore";
-
-const footerColumns = [
-  {
-    title: "Company",
-    links: [
-      ["Home", "/"],
-      ["About Us", "/about-us"],
-      ["Blogs", "/blogs"],
-      ["Contact Us", "/contact-us"],
-      ["Privacy Policy", "/privacy-policy"],
-      ["Terms and Conditions", "/terms-and-conditions"],
-      ["Data Deletion", "/data-deletion"],
-    ],
-  },
-  {
-    title: "Buy",
-    links: [
-      ["Apartments", `/apartments-for-sale-in-${city}`],
-      ["Villas", `/villas-for-sale-in-${city}`],
-      ["Independent Houses", `/independent-houses-for-sale-in-${city}`],
-      ["Plots", `/plots-for-sale-in-${city}`],
-      ["Farmlands", `/farmlands-for-sale-in-${city}`],
-      ["Commercial Spaces", `/commercial-spaces-for-sale-in-${city}`],
-      ["Industrials", `/industrial-spaces-for-sale-in-${city}`],
-    ],
-  },
-  {
-    title: "Rent",
-    links: [
-      ["Commercial", `/commercial-spaces-for-rent-in-${city}`],
-      ["Industrial", `/industrial-spaces-for-rent-in-${city}`],
-      ["Apartment", `/apartments-for-rent-in-${city}`],
-      ["Villa", `/villas-for-rent-in-${city}`],
-      ["Independent House", `/independent-houses-for-rent-in-${city}`],
-    ],
-  },
-  {
-    title: "Services",
-    links: [
-      ["Property Management", "/services/property-management"],
-      ["Liaisoning", "/services/liaisoning"],
-      ["Brokerage", "/services/professional-brokerage-services"],
-      ["Financial Assistance", "/services/financial-assistance"],
-      ["NRI Services", "/services/nri-property-investment"],
-    ],
-  },
-] as const;
+import { FooterCity, FooterColumns } from "./footer-links";
 
 const socials = [
   {
@@ -114,8 +66,8 @@ export function SiteFooter() {
               </Link>
 
               <p className="mt-[16px]! mx-auto! lg:mx-0! max-w-[34ch]! text-[14px]! leading-[1.65]! text-white/70!">
-                Your trusted real estate partner for buying, renting, and selling properties in
-                Coimbatore. Excellence in every transaction.
+                Your trusted real estate partner for buying, renting, and selling properties in{" "}
+                <FooterCity />. Excellence in every transaction.
               </p>
 
               <div className="mt-6! flex! flex-col! items-center! lg:items-start! gap-3!">
@@ -146,43 +98,7 @@ export function SiteFooter() {
             {/* Link columns */}
             <div className="lg:col-span-8!">
               <div className="grid! grid-cols-2! sm:grid-cols-4! gap-x-6! gap-y-8!">
-                {footerColumns.map((column) => (
-                  <div key={column.title}>
-                    <h3 className="text-[13px]! font-medium! text-white! mb-[14px]!">
-                      {column.title}
-                    </h3>
-                    <ul>
-                      {column.links.map(([text, href]) => (
-                        <li key={href}>
-                          {/*
-                            The rule wipes in from the left on hover rather than
-                            appearing via `hover:underline`, which is a discrete
-                            jump. Same intent, but it reads as deliberate rather
-                            than as the browser default.
-                          */}
-                          <Link
-                            href={href}
-                            className="group relative! inline-block! py-[5px]! text-[13px]! text-white/70! no-underline! transition-colors! duration-150! hover:text-white!"
-                          >
-                            {text}
-                            {/*
-                              `transition-scale`, not `transition-transform`:
-                              Tailwind v4 emits scale utilities against the CSS
-                              `scale` property (`scale: var(--tw-scale-x) ...`),
-                              which is a different property from `transform`.
-                              Animating `transform` here left the rule snapping
-                              between 0 and 100% with no motion.
-                            */}
-                            <span
-                              aria-hidden="true"
-                              className="absolute! left-0! bottom-[3px]! h-px! w-full! origin-left! scale-x-0! bg-white! transition-scale! duration-200! ease-out! group-hover:scale-x-100!"
-                            />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
+                <FooterColumns />
               </div>
             </div>
           </div>

@@ -9,6 +9,8 @@ describe("location display", () => {
   });
 
   it("does not repeat a city when it is also the sublocation", () => {
+    expect(formatLocationLine({ sublocation: "Pallavaram, Chennai", city: "Chennai" })).toBe("Pallavaram, Chennai");
+    expect(formatLocationLine({ sublocation: "Electronic City,", city: "Bangalore" })).toBe("Electronic City, Bangalore");
     expect(formatLocationLine({ sublocation: "Coimbatore", city: "coimbatore" })).toBe(
       "Coimbatore",
     );

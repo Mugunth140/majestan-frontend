@@ -1,6 +1,8 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useState, ReactNode, useEffect } from "react";
+import React, { createContext, useCallback, useContext, useState, ReactNode, useEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
+import { cityFromPath } from "@/lib/city-from-path";
 import { getCities, type City } from "@/lib/api";
 import { detectCityByIp, matchCity, reverseGeocode } from "@/lib/city-detect";
 
@@ -60,8 +62,20 @@ async function grantedPosition(): Promise<GeolocationPosition | null> {
   }
 }
 
-export function LocationProvider({ children }: { children: ReactNode }) {
-  const [location, setLocation] = useState("Coimbatore");
+export function LocationProvider({
+  children,
+  pageCities = [],
+}: {
+  children: ReactNode;
+  /** Served city names known on the server, so the page's city can be read from its URL. */
+  pageCities?: readonly string[];
+}) {
+  // A page about a city (a Chennai listing URL) starts in that city, so the
+  // server HTML of its header, filters and footer doesn't name the default one.
+  const pageCity = cityFromPath(usePathname(), pageCities);
+  const [location, setLocation] = useState(pageCity ?? "Coimbatore");
+  // Read once, when the city list arrives; later pages adopt their own city.
+  const firstPageCity = useRef(pageCity);
   const [cities, setCities] = useState<City[]>([]);
   const [isLoadingCities, setIsLoadingCities] = useState(true);
   const [isLocating, setIsLocating] = useState(false);
@@ -96,9 +110,11 @@ export function LocationProvider({ children }: { children: ReactNode }) {
         const defaultCity =
           availableCities.find((item) => item.city.toLowerCase() === DEFAULT_CITY) ?? availableCities[0];
 
-        const start = chosen ?? detected ?? defaultCity;
+        // The page's own city wins; listing pages then adopt it as the chosen one.
+        const page = matchCity([firstPageCity.current], availableCities);
+        const start = page ?? chosen ?? detected ?? defaultCity;
         if (start) setLocation(start.city);
-        if (!chosen && !detected && availableCities.length > 0) void detect(availableCities);
+        if (!page && !chosen && !detected && availableCities.length > 0) void detect(availableCities);
       } catch (error) {
         if ((error as Error)?.name === "AbortError") return;
         console.error("Failed to load cities", error);

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { GoogleMap, useJsApiLoader, MarkerF, InfoWindowF } from "@react-google-maps/api";
 import { MapPin } from "lucide-react";
 import { formatINR, type ProjectListItem } from "@/lib/api/projects";
+import { formatLocationLine } from "@/lib/location-display";
 
 const containerStyle = {
   width: "100%",
@@ -78,7 +79,7 @@ export function ProjectsMap({ items, city }: { items: ProjectListItem[]; city: s
 
     (async () => {
       const queries = items.map((item) =>
-        [item.sublocation, item.city || city].filter(Boolean).join(", ")
+        formatLocationLine({ sublocation: item.sublocation, city: item.city || city })
       );
       const unique = [...new Set(queries.filter(Boolean))];
       for (let u = 0; u < unique.length; u++) {
@@ -205,7 +206,7 @@ export function ProjectsMap({ items, city }: { items: ProjectListItem[]; city: s
                 <div className="min-w-[180px]! max-w-[230px]! p-1!">
                   <p className="text-[13px]! font-bold! text-gray-900! leading-snug!">{activePin.item.name}</p>
                   <p className="text-[11px]! text-gray-500! mt-0.5!">
-                    {[activePin.item.sublocation, activePin.item.city].filter(Boolean).join(", ")}
+                    {formatLocationLine({ sublocation: activePin.item.sublocation, city: activePin.item.city })}
                   </p>
                   <p className="text-[13px]! font-bold! text-[#1645bf]! mt-1.5!">{activePrice}</p>
                   <Link

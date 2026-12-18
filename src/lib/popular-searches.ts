@@ -76,6 +76,24 @@ const displayName = (v: string) =>
   v.trim().replace(/\s+/g, " ").toLowerCase().replace(/\b\w/g, (ch) => ch.toUpperCase());
 
 /**
+ * A locality without its city, as listing URLs name it: "Pallavaram, Chennai"
+ * and "Pallavaram" are one place (the backend's localityLabel does the same).
+ */
+const localityName = (locality: string, city: string) => {
+  const cleaned = locality.trim().replace(/[,\s]+$/, "");
+  const escaped = city.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return cleaned.replace(new RegExp(`\\s*,\\s*${escaped}$`, "i"), "").trim() || cleaned;
+};
+
+/**
+ * Localities a city's footer links first, in this order, whenever they have
+ * listings (an SEO review asked for these Chennai areas, 2026-12-18).
+ */
+const FEATURED_LOCALITIES: Record<string, string[]> = {
+  chennai: ["Sholinganallur", "OMR", "Porur", "Medavakkam", "Tambaram", "Pallavaram", "Velachery"],
+};
+
+/**
  * Collapse raw inventory rows (one per listing) into counts per
  * (Buy/Rent, type, city, locality). Rows without a city or with a type
  * that has no listing URL are dropped.
@@ -103,7 +121,7 @@ export function aggregateInventory(rows: InventoryRow[]): InventoryCount[] {
   for (const row of rows) {
     const l = row.listingType === "Rent" ? "Rent" : row.listingType === "Sell" ? "Sell" : null;
     if (!l || !SLUG_BY_TYPE.has(row.propertyType) || !placeKey(row.city)) continue;
-    const s = placeKey(row.locality) ? displayName(row.locality!) : null;
+    const s = placeKey(row.locality) ? displayName(localityName(row.locality!, row.city!)) : null;
     const key = [l, row.propertyType, placeKey(row.city), placeKey(s)].join("|");
     const bucket = buckets.get(key);
     if (bucket) bucket.n += 1;
@@ -133,6 +151,11 @@ export function buildPopularSearches(
   }
   const cityName = inCity[0].c;
   const citySlug = toLocationSlug(cityName);
+  const featured = FEATURED_LOCALITIES[citySlug] ?? [];
+  const rank = (name: string) => {
+    const i = featured.findIndex((f) => placeKey(f) === placeKey(name));
+    return i < 0 ? featured.length : i;
+  };
 
   type Category = {
     l: "Sell" | "Rent";
@@ -165,7 +188,7 @@ export function buildPopularSearches(
       const typeSlug = SLUG_BY_TYPE.get(cat.t)!;
       const places = [...cat.places.values()]
         .filter((p) => p.n >= MIN_LISTINGS)
-        .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+        .sort((a, b) => rank(a.name) - rank(b.name) || b.n - a.n || a.name.localeCompare(b.name))
         .slice(0, MAX_LOCALITIES);
       return {
         key: `${cat.l}-${cat.t}`,
@@ -179,5 +202,51 @@ export function buildPopularSearches(
     // A category whose listings have no locality has nothing to link.
     .filter((group) => group.links.length > 0);
 
+  // The city's featured localities, each to its all-types sale page. Only
+  // localities with listings: an empty page is noindexed and wastes the link.
+  const forSale = new Map<string, number>();
+  for (const c of inCity)
+    if (c.l === "Sell" && c.s) forSale.set(placeKey(c.s), (forSale.get(placeKey(c.s)) ?? 0) + c.n);
+  const featuredLinks = featured
+    .filter((name) => (forSale.get(placeKey(name)) ?? 0) >= MIN_LISTINGS)
+    .map((name) => ({ label: name, href: `/${buildPseoSlug("Sell", "properties", citySlug, name)}` }));
+  if (featuredLinks.length)
+    groups.unshift({ key: "featured-localities", title: "Properties for Sale", links: featuredLinks });
+
   return groups.length ? { city: cityName, groups } : null;
+}
+
+const FOOTER_BUY: [string, string][] = [
+  ["apartment", "Apartments"],
+  ["villa", "Villas"],
+  ["individual_portion", "Independent Houses"],
+  ["plot", "Plots"],
+  ["farmland", "Farmlands"],
+  ["commercial", "Commercial Spaces"],
+  ["industrial", "Industrials"],
+];
+const FOOTER_RENT: [string, string][] = [
+  ["commercial", "Commercial"],
+  ["industrial", "Industrial"],
+  ["apartment", "Apartment"],
+  ["villa", "Villa"],
+  ["individual_portion", "Independent House"],
+];
+
+/**
+ * The footer's Buy and Rent links for a city: its city-wide listing pages, only
+ * for types it has listings in (a Chennai page linked Coimbatore's). Without
+ * counts every type is linked, as before.
+ */
+export function footerCityLinks(
+  counts: InventoryCount[],
+  city: string,
+): { buy: [string, string][]; rent: [string, string][] } {
+  const citySlug = toLocationSlug(city);
+  const inCity = counts.filter((c) => placeKey(c.c) === placeKey(city));
+  const links = (l: "Sell" | "Rent", types: [string, string][]) =>
+    types
+      .filter(([t]) => !counts.length || inCity.some((c) => c.l === l && c.t === t))
+      .map(([t, label]): [string, string] => [label, `/${buildPseoSlug(l, SLUG_BY_TYPE.get(t)!, citySlug)}`]);
+  return { buy: links("Sell", FOOTER_BUY), rent: links("Rent", FOOTER_RENT) };
 }

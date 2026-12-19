@@ -97,7 +97,7 @@ export function SiteFooter() {
 
             {/* Link columns */}
             <div className="lg:col-span-8!">
-              <div className="grid! grid-cols-2! sm:grid-cols-4! gap-x-6! gap-y-8!">
+              <div className="grid! grid-cols-2! sm:grid-cols-3! lg:grid-cols-5! gap-x-6! gap-y-8!">
                 <FooterColumns />
               </div>
             </div>

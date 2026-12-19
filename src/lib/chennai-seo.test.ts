@@ -13,6 +13,12 @@ describe("cityFromPath", () => {
     expect(cityFromPath("/office-spaces-for-rent-in-avinashi-road-coimbatore", cities)).toBe("Coimbatore");
   });
 
+  it("reads the city off the new-projects hubs", () => {
+    expect(cityFromPath("/new-projects-in-chennai", cities)).toBe("Chennai");
+    expect(cityFromPath("/new-projects-in-bangalore", cities)).toBe("Bangalore");
+    expect(cityFromPath("/new-projects-in-mumbai", cities)).toBeNull();
+  });
+
   it("reads detail URLs by the city before the code, and ignores other pages", () => {
     expect(cityFromPath("/casagrand-flagship-pallavaram-chennai-pa0412", cities)).toBe("Chennai");
     expect(cityFromPath("/3bhk-flat-in-tidel-park-peelamedu-ap2857", cities)).toBeNull();

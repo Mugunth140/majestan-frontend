@@ -21,6 +21,8 @@ export function cityFromPath(pathname: string | null | undefined, cities: readon
     // "bangalore-north" before "bangalore".
     .sort((a, b) => b.slug.length - a.slug.length);
 
+  const hub = segment.match(/^new-projects-in-([a-z0-9-]+)$/);
+  if (hub) return known.find((c) => c.slug === hub[1])?.name ?? null;
   const listing = segment.match(/-for-(?:sale|rent|resale)-in-([a-z0-9-]+)$/);
   if (listing) {
     const tail = listing[1];

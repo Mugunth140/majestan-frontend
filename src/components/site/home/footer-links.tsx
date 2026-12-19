@@ -23,6 +23,21 @@ const services: [string, string][] = [
   ["NRI Services", "/services/nri-property-investment"],
 ];
 
+/**
+ * Every city's main pages, the same on every page and in the server HTML, so
+ * crawlers reach Chennai and Bangalore from any page (Buy and Rent follow the
+ * visitor's city, which the server renders as Coimbatore).
+ */
+const cities: [string, string][] = [
+  ["New Projects in Coimbatore", "/projects"],
+  ["New Projects in Chennai", "/new-projects-in-chennai"],
+  ["New Projects in Bangalore", "/new-projects-in-bangalore"],
+  ["Apartments in Chennai", "/apartments-for-sale-in-chennai"],
+  ["Villas in Chennai", "/villas-for-sale-in-chennai"],
+  ["Apartments in Bangalore", "/apartments-for-sale-in-bangalore"],
+  ["Villas in Bangalore", "/villas-for-sale-in-bangalore"],
+];
+
 /** The city the page is about (or the visitor picked), for the footer blurb. */
 export function FooterCity() {
   return <>{useSelectedCity() || "Coimbatore"}</>;
@@ -39,6 +54,7 @@ export function FooterColumns() {
     { title: "Company", links: company },
     { title: "Buy", links: buy },
     { title: "Rent", links: rent },
+    { title: "Cities", links: cities },
     { title: "Services", links: services },
   ].filter((column) => column.links.length > 0);
   return (

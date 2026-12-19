@@ -18,11 +18,19 @@ const related = [{ title: "Other localities", links: [{ label: "Apartments in Po
 describe("ListingSeoSection", () => {
   it("section_renders_visible_faqs", () => {
     const html = renderToStaticMarkup(<ListingSeoSection seo={seo} related={related} />);
-    expect(html.match(/<details/g)).toHaveLength(3);
+    expect(html.match(/<details/g)).toHaveLength(4);
+    expect(html).not.toContain("<details open");
     expect(html).toContain("Majestan Realty lists 12 new projects");
     expect(html).toContain("Frequently asked questions");
     expect(html).toContain('aria-label="Related searches"');
     expect(html).toContain('href="/apartments-for-sale-in-porur-chennai"');
+  });
+
+  it("section_is_folded_under_one_closed_bar", () => {
+    const html = renderToStaticMarkup(<ListingSeoSection seo={seo} related={related} />);
+    expect(html.indexOf("<details")).toBeLessThan(html.indexOf("Majestan Realty lists"));
+    expect(html).toContain("<span>About Apartments for Sale in Chennai</span>");
+    expect(html).not.toMatch(/<details[^>]*\sopen/);
   });
 
   it("renders_nothing_without_content", () => {

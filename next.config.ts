@@ -118,7 +118,15 @@ const nextConfig: NextConfig = {
     ],
     // Bound the image optimizer cache growth in .next/cache/images
     minimumCacheTTL: 86400,
-    formats: ["image/avif", "image/webp"],
+    // Only the widths, quality and format the site uses: any other /_next/image
+    // request is refused without resizing. A scraper asking every width up to
+    // 3840 px as AVIF for each photo stalled the server (2026-12-18). The
+    // largest displayed image is 1400 px wide, so 1920 covers it; WebP encodes
+    // far faster than AVIF.
+    deviceSizes: [640, 828, 1080, 1200, 1920],
+    imageSizes: [64, 128, 256, 384],
+    qualities: [75],
+    formats: ["image/webp"],
   },
   async headers() {
     return [

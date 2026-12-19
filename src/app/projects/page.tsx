@@ -10,6 +10,7 @@ import { SiteHeader } from "@/components/site/layout/site-header";
 import { SiteFooter } from "@/components/site/layout/site-footer";
 import { ProjectsListingShell } from "@/components/projects/ProjectsListingShell";
 import { ListingShellSkeleton } from "@/components/search/ListingPage";
+import { ProjectStageLinks } from "@/components/projects/project-status-page";
 
 const defaultMetadata: Metadata = {
   title: "New Villa & Apartment Projects | Majestan Realty",
@@ -41,6 +42,7 @@ export default async function ProjectsIndexPage({ searchParams }: Props) {
           listing (it used to flash up under the header, then jump ~5000px). */}
       <Suspense fallback={<ListingShellSkeleton />}>
         <ProjectsListingShell initialData={initialData} initialFilters={filters} />
+        <ProjectStageLinks city="Coimbatore" />
         <SiteFooter />
       </Suspense>
     </div>

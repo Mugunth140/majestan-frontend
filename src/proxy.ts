@@ -39,9 +39,9 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 301);
   }
   // Hide the internal rendering route; public URLs and canonicals stay unchanged.
-  if (/^\/(detail-render|detail-section|seo-route|seo-section|listing-render)\//.test(path)) {
+  if (/^\/(detail-render|detail-section|seo-route|seo-section|listing-render|project-status-render)\//.test(path)) {
     const url = request.nextUrl.clone();
-    url.pathname = path.replace(/^\/(detail-render|detail-section|seo-route|seo-section|listing-render)/, "");
+    url.pathname = path.replace(/^\/(detail-render|detail-section|seo-route|seo-section|listing-render|project-status-render)/, "");
     return NextResponse.redirect(url, 308);
   }
   // Inventory slugs are lowercase. Preserve a canonical redirect for shared
@@ -153,6 +153,12 @@ export async function proxy(request: NextRequest) {
       url.pathname = "/detail-render" + path;
       return NextResponse.rewrite(url);
     }
+    // Project status pages (new launch / under construction / ready to move).
+    if (/^\/(new-launch|under-construction|ready-to-move)-projects-in-[a-z0-9-]+$/.test(path)) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/project-status-render" + path;
+      return NextResponse.rewrite(url);
+    }
     // Listing pages without a query string render from the ISR cache.
     if (!request.nextUrl.search && parsePseoSlug(path.slice(1))) {
       const url = request.nextUrl.clone();
@@ -207,6 +213,7 @@ export const config = {
     "/detail-render/:path*",
     "/detail-section/:path*",
     "/listing-render/:path*",
+    "/project-status-render/:path*",
     "/((?!api|_next|assets|favicon|.*\\.).*)",
   ],
 };

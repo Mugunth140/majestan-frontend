@@ -7,6 +7,7 @@ import { SiteHeader } from "@/components/site/layout/site-header";
 import { SiteFooter } from "@/components/site/layout/site-footer";
 import { ProjectsListingShell } from "@/components/projects/ProjectsListingShell";
 import { ListingShellSkeleton } from "@/components/search/ListingPage";
+import { ProjectStageLinks } from "@/components/projects/project-status-page";
 
 export type CityProjectsProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -42,6 +43,7 @@ export async function CityProjectsPage({ city, searchParams }: CityProjectsProps
       <SiteHeader />
       <Suspense fallback={<ListingShellSkeleton />}>
         <ProjectsListingShell initialData={initialData} initialFilters={filters} seedCity={city} />
+        <ProjectStageLinks city={city} />
         <SiteFooter />
       </Suspense>
     </div>

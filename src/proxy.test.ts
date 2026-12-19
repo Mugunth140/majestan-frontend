@@ -55,6 +55,9 @@ describe("inventory rendering routes", () => {
     ["/apartments-for-sale-in-coimbatore?page=2", null],
     ["/apartments-for-sale-in-coimbatore?bedrooms=3", null],
     ["/about-us", null],
+    // Project status pages render through their own route.
+    ["/new-launch-projects-in-chennai", "/project-status-render/new-launch-projects-in-chennai"],
+    ["/ready-to-move-projects-in-kalapatti-coimbatore", "/project-status-render/ready-to-move-projects-in-kalapatti-coimbatore"],
   ])("preserves custom inventory and listing routing for %s", async (path, destination) => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ inventory_paths: ["/custom-project-name"], redirects: [], paths: [] }))));
     const response = await proxy(new NextRequest(`https://example.com${path}`));

@@ -1,7 +1,7 @@
 import { toLocationSlug } from "@/lib/seo-urls";
 
 /** Internal routes the proxy rewrites public URLs to; the server may see these. */
-const INTERNAL_PREFIX = /^\/(?:detail-render|detail-section|seo-route|seo-section|listing-render)(?=\/)/;
+const INTERNAL_PREFIX = /^\/(?:detail-render|detail-section|seo-route|seo-section|listing-render|project-status-render)(?=\/)/;
 /** A listing or project detail URL ends in its code: "…-pallavaram-chennai-pa0350". */
 const DETAIL_CODE = /-[a-z]{1,3}\d{3,6}$/;
 
@@ -21,8 +21,9 @@ export function cityFromPath(pathname: string | null | undefined, cities: readon
     // "bangalore-north" before "bangalore".
     .sort((a, b) => b.slug.length - a.slug.length);
 
-  const hub = segment.match(/^new-projects-in-([a-z0-9-]+)$/);
-  if (hub) return known.find((c) => c.slug === hub[1])?.name ?? null;
+  // Project hubs: "new-projects-in-chennai", "ready-to-move-projects-in-kalapatti-coimbatore".
+  const hub = segment.match(/^(?:new|new-launch|under-construction|ready-to-move)-projects-in-([a-z0-9-]+)$/);
+  if (hub) return known.find((c) => hub[1] === c.slug || hub[1].endsWith(`-${c.slug}`))?.name ?? null;
   const listing = segment.match(/-for-(?:sale|rent|resale)-in-([a-z0-9-]+)$/);
   if (listing) {
     const tail = listing[1];

@@ -17,6 +17,8 @@ describe("cityFromPath", () => {
     expect(cityFromPath("/new-projects-in-chennai", cities)).toBe("Chennai");
     expect(cityFromPath("/new-projects-in-bangalore", cities)).toBe("Bangalore");
     expect(cityFromPath("/new-projects-in-mumbai", cities)).toBeNull();
+    expect(cityFromPath("/ready-to-move-projects-in-kalapatti-coimbatore", cities)).toBe("Coimbatore");
+    expect(cityFromPath("/project-status-render/new-launch-projects-in-sholinganallur-chennai", cities)).toBe("Chennai");
   });
 
   it("reads detail URLs by the city before the code, and ignores other pages", () => {

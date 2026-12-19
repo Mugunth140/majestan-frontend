@@ -208,7 +208,7 @@ export function listProjects(params: ProjectListParams = {}): Promise<ProjectLis
     bhk: searchNumber(params.bhk, true, 1),
     minPrice: searchNumber(params.minPrice),
     maxPrice: searchNumber(params.maxPrice),
-    possession: searchChoice(params.possession, ["under_construction", "ready_to_move"]),
+    possession: searchChoice(params.possession, ["new_launch", "under_construction", "ready_to_move"]),
     rera: typeof params.rera === "boolean" ? params.rera : undefined,
     page: searchPage(params.page),
     limit: searchLimit(params.limit, 12),

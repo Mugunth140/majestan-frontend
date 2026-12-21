@@ -54,6 +54,15 @@ export async function POST(request: NextRequest) {
     request.headers.get("sec-gpc") === "1"
   )
     return respond(204);
+  // Chromium and Firefox send Sec-Fetch-Mode with every fetch and beacon. A
+  // "Chrome"/"Firefox" beacon without it is a script posing as a browser: a
+  // proxy-network scraper sent ~56% of all beacons in Dec 2026. Answer 204 so
+  // it looks accepted, but don't record it.
+  if (
+    !request.headers.get("sec-fetch-mode") &&
+    /(Chrome|Firefox)\//.test(request.headers.get("user-agent") ?? "")
+  )
+    return respond(204);
   let origin: URL;
   try {
     origin = new URL(request.headers.get("origin") ?? "");

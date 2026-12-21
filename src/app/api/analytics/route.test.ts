@@ -65,6 +65,26 @@ describe("same origin analytics relay", () => {
     ).toBe(403);
     expect(fetcher).not.toHaveBeenCalled();
   });
+  it("drops Chrome/Firefox beacons that lack Sec-Fetch-Mode without telling the sender", async () => {
+    const chrome =
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36";
+    expect(
+      (await POST(request(undefined, { "user-agent": chrome }))).status,
+    ).toBe(204);
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(
+      (
+        await POST(
+          request(undefined, {
+            "user-agent": chrome,
+            "sec-fetch-mode": "no-cors",
+            "sec-fetch-site": "same-origin",
+          }),
+        )
+      ).status,
+    ).toBe(204);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
   it("bounds chunked bodies, rejects invalid JSON and preserves failures for retry", async () => {
     expect((await POST(request("x".repeat(25 * 1024)))).status).toBe(413);
     expect((await POST(request("{"))).status).toBe(400);

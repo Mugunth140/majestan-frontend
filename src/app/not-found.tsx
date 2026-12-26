@@ -61,14 +61,14 @@ const OPTIONS = [
     title: 'Buy',
     body: 'Villas, apartments and plots for sale across Coimbatore.',
     cta: 'Explore homes',
-    href: '/for-sale/apartments/coimbatore',
+    href: '/apartments-for-sale-in-coimbatore',
     Art: HouseArt,
   },
   {
     title: 'Rent',
     body: 'Houses, flats and office spaces ready to move in.',
     cta: 'Explore rentals',
-    href: '/for-rent/apartments/coimbatore',
+    href: '/apartments-for-rent-in-coimbatore',
     Art: KeyArt,
   },
   {

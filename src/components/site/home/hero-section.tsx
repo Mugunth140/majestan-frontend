@@ -26,14 +26,14 @@ export function HeroSection({ sublocations, unitTypes, banners = [], phoneBanner
   const { location: city } = useLocationContext();
   const citySlug = toLocationSlug(city);
   const propertyCategories = [
-    ["Apartment", `/for-sale/apartments/${citySlug}`, "/assets/icons/properties/apartment.png"],
-    ["Villa", `/for-sale/villas/${citySlug}`, "/assets/icons/properties/villas.png"],
-    ["Independent House", `/for-sale/independent-houses/${citySlug}`, "/assets/icons/properties/house.png"],
-    ["Plots", `/for-sale/plots/${citySlug}`, "/assets/icons/properties/plot.png"],
-    ["Commercial Space", `/for-sale/commercial-spaces/${citySlug}`, "/assets/icons/properties/commercial.png"],
-    ["Industrial", `/for-sale/industrial-spaces/${citySlug}`, "/assets/icons/properties/industrial.png"],
-    ["Farmland", `/for-sale/farmlands/${citySlug}`, "/assets/icons/properties/farm-land.png"],
-    ["Co-Working", `/for-rent/coworking/${citySlug}`, "/assets/icons/properties/co-living.png"],
+    ["Apartment", `/apartments-for-sale-in-${citySlug}`, "/assets/icons/properties/apartment.png"],
+    ["Villa", `/villas-for-sale-in-${citySlug}`, "/assets/icons/properties/villas.png"],
+    ["Independent House", `/independent-houses-for-sale-in-${citySlug}`, "/assets/icons/properties/house.png"],
+    ["Plots", `/plots-for-sale-in-${citySlug}`, "/assets/icons/properties/plot.png"],
+    ["Commercial Space", `/commercial-spaces-for-sale-in-${citySlug}`, "/assets/icons/properties/commercial.png"],
+    ["Industrial", `/industrial-spaces-for-sale-in-${citySlug}`, "/assets/icons/properties/industrial.png"],
+    ["Farmland", `/farmlands-for-sale-in-${citySlug}`, "/assets/icons/properties/farm-land.png"],
+    ["Co-Working", `/coworking-for-rent-in-${citySlug}`, "/assets/icons/properties/co-living.png"],
   ] as const;
 
   return (

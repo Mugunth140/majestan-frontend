@@ -46,7 +46,7 @@ describe('resolveAdHref', () => {
   };
 
   it('resolves presets with the city slug', () => {
-    expect(resolveAdHref(base, 'coimbatore')).toBe('/for-sale/apartments/coimbatore');
+    expect(resolveAdHref(base, 'coimbatore')).toBe('/apartments-for-sale-in-coimbatore');
   });
 
   it('prefers a valid custom path', () => {

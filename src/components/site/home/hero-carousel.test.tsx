@@ -25,7 +25,7 @@ const banners = [
 describe('HeroCarousel', () => {
   it('links the slide to the resolved internal path', () => {
     render(<HeroCarousel banners={banners} citySlug="coimbatore" />);
-    expect(screen.getByRole('link')).toHaveAttribute('href', '/for-sale/apartments/coimbatore');
+    expect(screen.getByRole('link')).toHaveAttribute('href', '/apartments-for-sale-in-coimbatore');
   });
 
   it('renders one picture: desktop source from md up, mobile image otherwise', () => {

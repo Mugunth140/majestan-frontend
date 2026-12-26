@@ -538,7 +538,8 @@ async function baseMetadata({
   const pathname = `/${slug}/${section.join("/")}`;
   const viewName = resolveViewForPath(pathname);
   if (viewName) {
-    return { alternates: { canonical: pathname } };
+    // Old-site template pages: duplicates without their own title or copy.
+    return { alternates: { canonical: pathname }, robots: { index: false, follow: true } };
   }
 
   return {

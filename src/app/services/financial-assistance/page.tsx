@@ -38,7 +38,7 @@ const JSON_LD = buildServiceJsonLd({
       itemListElement: BANK_PARTNERS.map((bank, index) => ({
         "@type": "ListItem",
         position: index + 1,
-        item: { "@type": "FinancialService", name: bank.name },
+        item: { "@type": "Organization", name: bank.name },
       })),
     },
   ],

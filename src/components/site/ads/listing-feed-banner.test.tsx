@@ -24,7 +24,7 @@ describe('website listing advertisement', () => {
     const link = container.querySelector('a')!;
     expect(link.classList.contains('aspect-[4/5]')).toBe(true);
     expect(link.classList.contains('md:aspect-[3/1]')).toBe(true);
-    expect(link.getAttribute('href')).toBe('/for-sale/apartments/coimbatore');
+    expect(link.getAttribute('href')).toBe('/apartments-for-sale-in-coimbatore');
     const images = container.querySelectorAll('img');
     expect(images).toHaveLength(2);
     expect(images[0].getAttribute('src')).toBe(ad.desktopImage);

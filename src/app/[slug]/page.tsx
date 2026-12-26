@@ -396,7 +396,8 @@ export async function generateMetadata({
   const pathname = `/${slug}`;
   const viewName = resolveViewForPath(pathname);
   if (viewName) {
-    return { alternates: { canonical: pathname } };
+    // Old-site template pages: duplicates without their own title or copy.
+    return { alternates: { canonical: pathname }, robots: { index: false, follow: true } };
   }
 
   return {

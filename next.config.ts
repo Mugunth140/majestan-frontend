@@ -50,6 +50,11 @@ const nextConfig: NextConfig = {
         destination: "/services/nri-property-investment",
         permanent: true,
       },
+      // ── 0c. Leftover old-site pages → the page that replaced them ───────
+      { source: "/contact", destination: "/contact-us", permanent: true },
+      { source: "/about", destination: "/about-us", permanent: true },
+      { source: "/privacy_policy", destination: "/privacy-policy", permanent: true },
+      { source: "/rent", destination: "/properties-for-rent-in-coimbatore", permanent: true },
       // ── 1. Stale SEO redirect entries ────────────────────────────────────
       // These pointed at old intermediary pages; send directly to new PSEO URLs.
       {

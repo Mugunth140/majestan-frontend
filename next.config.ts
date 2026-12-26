@@ -121,8 +121,11 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "prismarkcrm.in", pathname: "/**" },
       { protocol: "https", hostname: "images.unsplash.com", pathname: "/**" },
     ],
-    // Bound the image optimizer cache growth in .next/cache/images
-    minimumCacheTTL: 86400,
+    // Uploaded photos never change under the same URL (names carry a timestamp),
+    // so keep resized copies for 31 days here, at Cloudflare and in browsers. With
+    // one day, most listing visits waited 0.2-1.4 s for their main photo to be
+    // resized again.
+    minimumCacheTTL: 2678400,
     // Only the widths, quality and format the site uses: any other /_next/image
     // request is refused without resizing. A scraper asking every width up to
     // 3840 px as AVIF for each photo stalled the server (2026-12-18). The

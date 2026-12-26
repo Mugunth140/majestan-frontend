@@ -1,3 +1,4 @@
+import { INVENTORY_TAG, listingCodeTags } from "@/lib/public-cache-tags";
 import type { PropertyCurationDetails } from "@/lib/property-curation-two";
 import { sanitizePublicAreas } from "@/lib/seo-quality";
 import { withoutStreetAddress } from "@/lib/location-display";
@@ -309,7 +310,7 @@ const unwrapPayload = async <T>(response: Response): Promise<T> => {
 
 export const getPropertyBySeoSlug = cache(async function getPropertyBySeoSlug(slug: string): Promise<SeoProperty | null> {
   const response = await fetch(`${API_BASE_URL}/properties/by-slug/${encodeURIComponent(slug)}`, {
-    next: { revalidate: 300, tags: ["public-inventory"] }, // CRM updates expire inventory pages
+    next: { revalidate: 300, tags: [INVENTORY_TAG, ...listingCodeTags(slug)] }, // CRM updates expire this listing
   });
 
   if (response.status === 404) {

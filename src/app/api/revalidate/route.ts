@@ -2,6 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { INVENTORY_TAG, SEO_CONTENT_TAG, seoPathTags } from "@/lib/public-cache-tags";
 
+/**
+ * Pages that merely mention a listing (hubs, similar listings, footer counts,
+ * which is every page) keep serving their cached copy and rebuild in the
+ * background. Expiring them outright made the next visitor to every page on
+ * the site wait for a full render after each CRM save.
+ */
+function refreshSharedPages(...tags: string[]) {
+  for (const tag of new Set([...tags, INVENTORY_TAG, SEO_CONTENT_TAG, "pseo-inventory"]))
+    revalidateTag(tag, "max");
+}
+
 const SECTION_PATHS = [
   "",
   "/amenities",
@@ -27,11 +38,7 @@ export async function POST(request: NextRequest) {
 
     // Tag-based revalidation (for listing pages)
     if (tag) {
-      revalidateTag(tag, { expire: 0 });
-      revalidateTag(INVENTORY_TAG, { expire: 0 });
-      revalidateTag(SEO_CONTENT_TAG, { expire: 0 });
-      revalidateTag("pseo-inventory", { expire: 0 });
-      revalidatePath("/");
+      refreshSharedPages(tag);
       return NextResponse.json({ revalidated: true, tag });
     }
 
@@ -39,20 +46,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: "slug or tag is required" }, { status: 400 });
     }
 
-    // Expire snapshots before the next render, including sold/renamed records.
-    revalidateTag(INVENTORY_TAG, { expire: 0 });
-    revalidateTag(SEO_CONTENT_TAG, { expire: 0 });
+    refreshSharedPages();
+    // The listing itself is never served stale: sold and renamed records
+    // expire before the next render, by path and by listing code.
     for (const seoTag of seoPathTags(`/${slug}`)) revalidateTag(seoTag, { expire: 0 });
-    revalidatePath(`/detail-render/${slug}`, "page");
+    // Literal paths take no type: with one, the tag matches no cached page.
+    revalidatePath(`/detail-render/${slug}`);
 
     // Slug-based revalidation (for individual property pages)
     for (const section of SECTION_PATHS) {
-      revalidatePath(`/${slug}${section}`, "page");
-      if (section) revalidatePath(`/detail-section/${slug}${section}`, "page");
+      revalidatePath(`/${slug}${section}`);
+      if (section) revalidatePath(`/detail-section/${slug}${section}`);
     }
-
-    revalidatePath('/');
-    revalidateTag('pseo-inventory', { expire: 0 });
 
     return NextResponse.json({ revalidated: true, slug, sections: SECTION_PATHS.length });
   } catch {

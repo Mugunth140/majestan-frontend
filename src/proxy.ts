@@ -76,10 +76,18 @@ export async function proxy(request: NextRequest) {
         const direct = routing.redirects?.find((rule: { source: string }) => rule.source === path);
         const parent = routing.redirects?.find((rule: { source: string }) => rule.source === root);
         if (direct || parent) {
-          const destination = direct?.destination || parent!.destination + (routing.inventory_paths?.includes(parent!.destination) ? suffix : '');
+          const target = direct?.destination || parent!.destination + (routing.inventory_paths?.includes(parent!.destination) ? suffix : '');
+          const destination = rentSectionAnchor(target) ?? target;
           const url = new URL(destination, request.url);
           url.search = request.nextUrl.search;
           return NextResponse.redirect(url, 301);
+        }
+        // A current rent listing's old tab link: same answer the page gives, without rendering it.
+        const anchor = routing.inventory_paths?.includes(root) ? rentSectionAnchor(path) : null;
+        if (anchor) {
+          const url = new URL(anchor, request.url);
+          url.search = request.nextUrl.search;
+          return NextResponse.redirect(url, 308);
         }
       }
     }
@@ -174,6 +182,14 @@ export async function proxy(request: NextRequest) {
     /* Public fallback remains available during a routing service outage. */
   }
   return NextResponse.next();
+}
+/**
+ * Rent listings are one page, so "/<rent listing>/photos" is its #photos
+ * section. Old links used to take two redirects (new address, then section).
+ */
+function rentSectionAnchor(path: string): string | null {
+  const match = /^(\/[^/]*-for-rent-in-[^/]+)\/([a-z-]+)$/.exec(path);
+  return match ? `${match[1]}#${match[2]}` : null;
 }
 // The routing table changes only when SEO or redirects are saved; a short
 // in-process copy keeps detail pages to one backend call per 30 seconds.

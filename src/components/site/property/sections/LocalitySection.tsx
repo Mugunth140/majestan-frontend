@@ -19,11 +19,10 @@ import {
   Truck,
   Forklift,
 } from "lucide-react";
-import { LocalityGoogleMap } from './LocalityGoogleMap';
+import { LazyLocalityGoogleMap, LazyPlaceDistanceSearch } from './lazy-locality-tools';
 import { LocalityTeaser } from "@/components/site/locality/LocalityTeaser";
 import { getSublocation, type LocationRecord } from '@/lib/location-display';
 import { NeedMoreDetails } from "@/components/site/property/NeedMoreDetails";
-import { PlaceDistanceSearch } from "@/components/site/property/PlaceDistanceSearch";
 
 const ICON_MAP: Record<string, React.ElementType> = {
   GraduationCap,
@@ -226,7 +225,7 @@ export function LocalitySection({ property, embedded = false, hideContact = fals
         </Panel>
       )}
       {!embedded && localityName && <LocalityTeaser locality={localityName} city={property.city} full />}
-      <PlaceDistanceSearch lat={lat} lng={lng} locality={localityName} city={property.city} state={property.state} />
+      <LazyPlaceDistanceSearch lat={lat} lng={lng} locality={localityName} city={property.city} state={property.state} />
       <Panel id="property-nearby" title={heading ?? "Nearby places"}>
         <div className="mt-6! grid! grid-cols-1! sm:grid-cols-2! gap-x-8! gap-y-6!">
           {categories.map((category) => (
@@ -269,7 +268,7 @@ export function LocalitySection({ property, embedded = false, hideContact = fals
       </Panel>
       <Panel id="property-map" title="On the Map" meta={`Approximate location in ${property.city}`}>
         <div className="mt-6! rounded-xl! overflow-hidden! border! border-[#e2e9f4]!">
-          <LocalityGoogleMap lat={lat} lng={lng} city={property.city} state={property.state} locality={localityName} />
+          <LazyLocalityGoogleMap lat={lat} lng={lng} city={property.city} state={property.state} locality={localityName} />
         </div>
       </Panel>
       {!embedded && !hideContact && <NeedMoreDetails propertyType={property.propertyType} />}

@@ -121,6 +121,7 @@ export function HomePage({ data, banners, phoneBanners = [], offers, articles = 
             <img 
               src="/assets/images/section/section-help.png" 
               alt="Majestan Support" 
+              loading="lazy"
               className="w-full! h-auto! min-h-[300px]! object-cover! object-top! md:object-contain! md:object-bottom! scale-125! md:scale-100! origin-bottom!"
             />
           </div>

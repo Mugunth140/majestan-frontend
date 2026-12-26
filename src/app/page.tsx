@@ -3,6 +3,7 @@ import { getSeo,seoMetadata } from '@/lib/seo-engine';
 import { CoreSeoBoundary } from '@/components/seo/core-seo';
 import type { Metadata } from "next";
 import { HomePage } from "@/components/site/home/home-page";
+import { clientHomeData } from "@/lib/client-payload";
 import { getHomePageData, type HomePageData } from "@/lib/api";
 import { getAdsBanners, onlyPhoneBanners } from "@/lib/ads";
 
@@ -27,8 +28,8 @@ const emptyHomeData: HomePageData = {
 };
 
 // ISR: the homepage is served from cache and rebuilt in the background at most
-// once a minute (and on demand: the CRM's /api/revalidate calls revalidatePath("/")
-// on every listing change). Rendering it per request cost ~1 s of TTFB (LCP).
+// once a minute (and on demand: the CRM's /api/revalidate marks it stale on every
+// listing change). Rendering it per request cost ~1 s of TTFB (LCP).
 export const revalidate = 60;
 
 // The build has no API access, so it prerenders the empty fallback (replaced
@@ -55,5 +56,5 @@ export default async function Page() {
     blogFetch<{items: Post[]}>("?limit=8", 300).then(result => result.items).catch(() => []),
   ]);
 
-  return <CoreSeoBoundary path="/"><HomePage data={homeData} banners={banners} phoneBanners={onlyPhoneBanners(phoneBanners, banners)} offers={offers} articles={articles} /></CoreSeoBoundary>;
+  return <CoreSeoBoundary path="/"><HomePage data={clientHomeData(homeData)} banners={banners} phoneBanners={onlyPhoneBanners(phoneBanners, banners)} offers={offers} articles={articles} /></CoreSeoBoundary>;
 }

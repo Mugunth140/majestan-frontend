@@ -5,6 +5,7 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper/modules";
 import type { AdHeroBanner } from "@/lib/ads";
 import { resolveAdHref } from "@/lib/ads";
+import { responsiveImage } from "@/lib/responsive-images";
 
 import "swiper/css";
 
@@ -32,12 +33,26 @@ const BOX = {
 
 // Contained banner carousel. The slide box keeps the exact ad aspect ratio
 // (32:9 on desktop, 4:5 or 2:1 on phones) so baked-in creative text is never
-// cropped — unlike a full-bleed background. Plain <img> (not next/image) so
-// R2 URLs need no remote-pattern config. First image eager (LCP), rest lazy.
+// cropped — unlike a full-bleed background. Resized per screen through the
+// site's own optimizer: the uploads are 110-140 KB, about twice what a phone
+// needs, and come from another host. First image eager (LCP), rest lazy.
+const sized = (src: string) => responsiveImage(src, "100vw");
+
 export function HeroCarousel({ banners, citySlug, variant = "default" }: HeroCarouselProps) {
   if (banners.length === 0) return null;
+  const phoneImage = (banner: AdHeroBanner) => (variant === "default" ? banner.mobileImage : banner.desktopImage);
+  const firstDesktop = sized(banners[0].desktopImage);
+  const firstPhone = sized(phoneImage(banners[0]));
   return (
     <div className={BOX[variant]}>
+      {/* The first banner is the page's largest paint. In the <head> (React
+          moves it there) it starts before the browser reads this far down. */}
+      {variant !== "phone-short" && (
+        <link rel="preload" as="image" href={firstDesktop.src} imageSrcSet={firstDesktop.srcSet} imageSizes="100vw" media="(min-width: 768px)" fetchPriority="high" />
+      )}
+      {variant !== "desktop-only" && (
+        <link rel="preload" as="image" href={firstPhone.src} imageSrcSet={firstPhone.srcSet} imageSizes="100vw" media="(max-width: 767px)" fetchPriority="high" />
+      )}
       <Swiper
         modules={[Autoplay]}
         slidesPerView={1}
@@ -59,11 +74,13 @@ export function HeroCarousel({ banners, citySlug, variant = "default" }: HeroCar
                   A variant hidden at some width points that width at a blank
                   data URI, so the hidden banner costs no request. */}
               <picture>
-                {variant === "default" && <source media="(min-width: 768px)" srcSet={banner.desktopImage} />}
+                {variant === "default" && <source media="(min-width: 768px)" srcSet={sized(banner.desktopImage).srcSet ?? banner.desktopImage} sizes="100vw" />}
                 {variant === "desktop-only" && <source media="(max-width: 767px)" srcSet={BLANK} />}
                 {variant === "phone-short" && <source media="(min-width: 768px)" srcSet={BLANK} />}
                 <img
-                  src={variant === "default" ? banner.mobileImage : banner.desktopImage}
+                  src={sized(phoneImage(banner)).src}
+                  srcSet={sized(phoneImage(banner)).srcSet}
+                  sizes="100vw"
                   alt={banner.title || "Promotion"}
                   className="absolute! inset-0! w-full! h-full! object-cover! object-center! max-md:object-top! select-none! pointer-events-none!"
                   loading={i === 0 ? "eager" : "lazy"}

@@ -69,6 +69,17 @@ describe("inventory rendering routes", () => {
     expect(response.status).toBe(301);
     expect(response.headers.get("location")).toBe("https://example.com/new-custom/photos");
   });
+  it.each([
+    // Old address and old tab in one redirect, not two.
+    ["/old-flat-ap2783/amenities", 301],
+    ["/2-bhk-apartment-for-rent-in-saravanampatti-ap2783/amenities", 308],
+  ])("sends the rent tab link %s straight to its section", async (path, status) => {
+    const rent = "/2-bhk-apartment-for-rent-in-saravanampatti-ap2783";
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ redirects: [{ source: "/old-flat-ap2783", destination: rent }], inventory_paths: [rent] }))));
+    const response = await proxy(new NextRequest(`https://example.com${path}`));
+    expect(response.status).toBe(status);
+    expect(response.headers.get("location")).toBe(`https://example.com${rent}#amenities`);
+  });
   it("preserves configured custom redirects", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ redirects: [{ source: "/old-custom", destination: "/new-custom" }] }))));
     const response = await proxy(new NextRequest("https://example.com/old-custom"));

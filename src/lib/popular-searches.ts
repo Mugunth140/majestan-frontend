@@ -139,6 +139,33 @@ export function aggregateInventory(rows: InventoryRow[]): InventoryCount[] {
 }
 
 /**
+ * The same counts with only the localities the footer can link: each
+ * category's top MAX_LOCALITIES per city. The rest are added up without a
+ * name, so totals (and the footer) don't change. Every page carries these.
+ */
+export function footerInventory(counts: InventoryCount[]): InventoryCount[] {
+  const categories = new Map<string, InventoryCount[]>();
+  for (const c of counts) {
+    const key = [c.l, c.t, placeKey(c.c)].join("|");
+    categories.set(key, [...(categories.get(key) ?? []), c]);
+  }
+  return [...categories.values()].flatMap((rows) => {
+    const featured = FEATURED_LOCALITIES[toLocationSlug(rows[0].c)] ?? [];
+    const named = rows
+      .filter((c) => c.s)
+      .sort((a, b) => localityRank(featured, a.s!) - localityRank(featured, b.s!) || b.n - a.n || a.s!.localeCompare(b.s!));
+    const kept = named.slice(0, MAX_LOCALITIES);
+    const rest = [...named.slice(MAX_LOCALITIES), ...rows.filter((c) => !c.s)].reduce((n, c) => n + c.n, 0);
+    return rest ? [...kept, { ...rows[0], s: null, n: rest }] : kept;
+  });
+}
+
+const localityRank = (featured: string[], name: string) => {
+  const i = featured.findIndex((f) => placeKey(f) === placeKey(name));
+  return i < 0 ? featured.length : i;
+};
+
+/**
  * Every category ("Flats for Sale", "Commercial Spaces for Rent"…) the city
  * has listings in: Buy before Rent, busiest first within each. A category
  * links its busiest localities. Anything under MIN_LISTINGS listings is left out. Falls back
@@ -160,10 +187,7 @@ export function buildPopularSearches(
   const cityName = inCity[0].c;
   const citySlug = toLocationSlug(cityName);
   const featured = FEATURED_LOCALITIES[citySlug] ?? [];
-  const rank = (name: string) => {
-    const i = featured.findIndex((f) => placeKey(f) === placeKey(name));
-    return i < 0 ? featured.length : i;
-  };
+  const rank = (name: string) => localityRank(featured, name);
 
   type Category = {
     l: "Sell" | "Rent";

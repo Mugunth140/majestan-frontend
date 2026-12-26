@@ -1,3 +1,4 @@
+import { INVENTORY_TAG, listingCodeTags } from "@/lib/public-cache-tags";
 import { searchText, searchChoice, searchNumber, searchPage, searchLimit } from "../search-query";
 import {getSeo,withSeo} from '@/lib/seo-engine';
 import { cache } from 'react';
@@ -179,7 +180,7 @@ export class ProjectApiError extends Error {
 async function fetchProjectApi<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
-    next: (init as any)?.next ?? { revalidate: 300, tags: ["public-inventory"] },
+    next: (init as any)?.next ?? { revalidate: 300, tags: [INVENTORY_TAG] },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
@@ -194,7 +195,9 @@ async function fetchProjectApi<T>(path: string, init?: RequestInit): Promise<T> 
 }
 
 export const getProjectBySlugUrl = cache(async function getProjectBySlugUrl(slug: string): Promise<ProjectDetail> {
-  const project=await fetchProjectApi<ProjectDetail>(`/projects/by-slug/${encodeURIComponent(slug)}`);
+  const project=await fetchProjectApi<ProjectDetail>(`/projects/by-slug/${encodeURIComponent(slug)}`, {
+    next: { revalidate: 300, tags: [INVENTORY_TAG, ...listingCodeTags(slug)] },
+  });
   const mainSeo=await getSeo('/'+slug);
   const effectiveSeo=mainSeo?.redirect?await getSeo(mainSeo.redirect):mainSeo;
   return withSeo(withSeo(withoutStreetAddress(project),effectiveSeo),mainSeo?.redirect ? mainSeo : effectiveSeo);

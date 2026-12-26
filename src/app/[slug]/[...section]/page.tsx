@@ -55,6 +55,7 @@ import {
 } from "@/lib/seo-engine";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
+import { clientProperty } from "@/lib/client-payload";
 
 function parseRobots(robotsStr?: string): { index: boolean; follow: boolean } {
   if (!robotsStr) return { index: true, follow: true };
@@ -564,7 +565,7 @@ function SectionContent({
     case "locality":
       return <LocalitySection property={property} hideContact />;
     case "photos":
-      return <PhotosSection property={property} embedded />;
+      return <PhotosSection property={clientProperty(property)} embedded />;
     default:
       return null;
   }
@@ -723,7 +724,7 @@ export default async function PropertySectionPage({
             </h1>
 
             <div className={`${OV_ROOT} ${propertyStyles.root}`}>
-              <PropertyTopActions property={property} />
+              <PropertyTopActions property={clientProperty(property)} />
               <div className={propertyStyles.columns}>
                 <div className={propertyStyles.sectionContent}>
                   <RealEstateJsonLd record={property} section={sectionKey} />

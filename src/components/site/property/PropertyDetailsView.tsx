@@ -1,6 +1,8 @@
 import { getBathroomCount } from "@/lib/property-curation-two";
 import { type SeoProperty } from "@/lib/api/property-by-slug";
 import { formatDate, formatFurnishing } from "@/lib/property-format";
+import { clientProperty } from "@/lib/client-payload";
+import { safeDescription } from "@/lib/safe-description";
 import {
   BedDouble,
   Bath,
@@ -269,6 +271,9 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
     }),
   ];
 
+  // Client components get only the fields they use, not the whole record.
+  const forClient = clientProperty(property);
+
   // Every listing type shows its details in categories.
   const detailGroups = getGroupedPropertyDetails(property, {
     pricePerSqft: perSqft,
@@ -297,7 +302,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
 
   return (
     <div className={`${OV_ROOT} ${styles.root}`}>
-      <PropertyTopActions property={property} />
+      <PropertyTopActions property={forClient} />
 
       <div className={styles.columns}>
         <div className={styles.content}>
@@ -307,7 +312,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
           >
             <PropertyGallery
               key={property.canonicalSlug}
-              property={property}
+              property={forClient}
               singlePage={isSingle}
             />
           </div>
@@ -329,7 +334,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
           {/* About card */}
           <Panel id="about-property" title={`About ${property.title}`}>
             {property.description ? (
-              <PropertyDescriptionPreview description={property.description} />
+              <PropertyDescriptionPreview html={safeDescription(property.description)} />
             ) : (
               <p className="mt-4! text-gray-500! font-normal!">
                 Detailed description will be available soon. Contact us for more
@@ -371,7 +376,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
                   id="photos"
                   className="scroll-mt-40! flex! flex-col! gap-5! min-w-0!"
                 >
-                  <PhotosSection property={property} embedded heading={headings?.photos} />
+                  <PhotosSection property={forClient} embedded heading={headings?.photos} />
                 </section>
               )}
             </>
@@ -433,7 +438,7 @@ export function PropertyDetailsView({ property }: PropertyDetailsViewProps) {
             </>
           )}
 
-          <PropertyFinanceSection property={property} />
+          <PropertyFinanceSection property={forClient} />
 
           {/* Rent listings link to the rent listing pages around them */}
           <RentExploreLinks property={property} />

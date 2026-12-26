@@ -12,7 +12,10 @@ const base = SEO_API_BASE;
 const fetchPublicSeo = cache(async (endpoint: string): Promise<any> => {
   const response = await fetch(base + "/seo-engine/" + endpoint, {
     next: {
-      revalidate: endpoint === "organization" ? 3600 : 60,
+      // The shortest fetch sets the whole page's lifetime, here and at
+      // Cloudflare. CRM and SEO saves expire these by tag, so 5 minutes is
+      // only the fallback.
+      revalidate: endpoint === "organization" ? 3600 : 300,
       tags: seoEndpointTags(endpoint),
     },
     headers: process.env.INTERNAL_API_KEY

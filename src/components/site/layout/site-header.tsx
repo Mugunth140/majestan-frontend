@@ -386,6 +386,9 @@ export function SiteHeader(): React.JSX.Element {
             <img
               src="/assets/images/logo/logo.png"
               alt="Majestan Realty"
+              // Low: React preloads other eager images ahead of the page's main
+              // photo, and only one of these two logos shows.
+              fetchPriority="low"
               className="h-9! w-auto! object-contain! sm:h-10! max-[400px]:h-8! max-md:hidden!"
             />
             <img
@@ -393,6 +396,7 @@ export function SiteHeader(): React.JSX.Element {
               alt="Majestan Realty"
               width={36}
               height={36}
+              fetchPriority="low"
               className="size-9! object-contain! md:hidden!"
             />
           </Link>

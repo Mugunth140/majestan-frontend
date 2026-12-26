@@ -1,20 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import sanitizeHtml from "sanitize-html";
 import { TEXT_LINK } from "@/components/site/project/project-ui";
-import { formatDescriptionParagraphs } from "@/lib/property-format";
 
-function safeDescription(value: string) {
-  return sanitizeHtml(formatDescriptionParagraphs(value), {
-    allowedTags: sanitizeHtml.defaults.allowedTags.concat(["h1", "h2", "img"]),
-  });
-}
-
-export function PropertyDescriptionPreview({ description }: { description: string }) {
+/** `html` must already be sanitized (safeDescription, on the server). */
+export function PropertyDescriptionPreview({ html: fullHtml }: { html: string }) {
   const [expanded, setExpanded] = useState(false);
   const contentId = useId();
-  const fullHtml = safeDescription(description);
   const firstParagraph = /<p\b[^>]*>[\s\S]*?<\/p>/i.exec(fullHtml);
   const previewHtml = firstParagraph?.[0] ?? fullHtml;
   const previewContent = firstParagraph

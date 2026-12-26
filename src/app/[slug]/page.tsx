@@ -52,6 +52,7 @@ import { listingRenderMode } from "@/lib/listing-render-mode";
 import { ListingShellSkeleton } from "@/components/search/ListingPage";
 import type { FilterValues } from "@/components/search/PropertySearchFilters";
 import { searchProperties, type PropertySearchParams } from "@/lib/api";
+import { clientListingItem } from "@/lib/client-payload";
 import { findSizeStep, resaleBhkBedrooms, resaleSizeStep } from "@/lib/resale-steps";
 import { loadResaleFallback, ResaleFallbackSection, type ResaleFallback } from "./resale-fallback";
 import {
@@ -913,7 +914,7 @@ async function PseoListingSection({
                 initialUse: pseo.use,
               }}
               initialFilters={pseoInitialFilters}
-              initialData={initialData}
+              initialData={initialData && { ...initialData, items: initialData.items.map(clientListingItem) }}
               cachedPath={listingRenderMode().cached ? "/" + slug : undefined}
               emptyState={resaleFallback ? <ResaleFallbackSection {...resaleFallback} /> : undefined}
             />

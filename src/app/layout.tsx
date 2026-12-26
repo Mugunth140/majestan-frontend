@@ -7,6 +7,7 @@ import type { Metadata, Viewport } from "next";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
+import "./fonts.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -87,7 +88,7 @@ import { MobileTabBar } from "@/components/site/layout/mobile-tab-bar";
 import { MobileSearchSheet } from "@/components/site/layout/mobile-search-sheet";
 import { PopularSearchesProvider } from "@/providers/popular-searches-provider";
 import { fetchProjectInventory, fetchPseoInventorySnapshot } from "@/lib/pseo-inventory";
-import { aggregateInventory, projectInventoryRows } from "@/lib/popular-searches";
+import { aggregateInventory, footerInventory, projectInventoryRows } from "@/lib/popular-searches";
 
 
 export default async function RootLayout({
@@ -150,12 +151,11 @@ export default async function RootLayout({
     <html lang="en-IN" suppressHydrationWarning data-scroll-behavior="smooth">
       <head>
         <PublicStyles />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@300..700&family=Manrope:wght@400..700&family=Mulish:wght@400..700&family=Poppins:wght@300;400;500;600;700&display=swap" />
-        <link rel="preconnect" href="https://cdn.jsdelivr.net" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://prismarkcrm.in" crossOrigin="anonymous" />
-        <link rel="preconnect" href="https://cdn.majestanrealty.com" crossOrigin="anonymous" />
+        {/* Self-hosted (fonts.css): the Google Fonts stylesheet blocked first
+            paint behind connections to two more hosts. Not preloaded: on a slow
+            phone that delayed first paint and the main photo (lab, 2026-12-26). */}
+        {/* No crossOrigin: banners are plain images, which can't reuse a CORS connection. */}
+        <link rel="preconnect" href="https://cdn.majestanrealty.com" />
         {/* Font Awesome (cdnjs) removed 2026-11-23: no live page uses fa-* icons,
             and it was a third-party render-blocking stylesheet on every page. */}
         <link rel="shortcut icon" href="/favicon/favicon.ico" />
@@ -177,7 +177,7 @@ export default async function RootLayout({
         />
         <QueryProvider>
           <LocationProvider pageCities={inventoryCities}>
-            <PopularSearchesProvider counts={inventoryCounts}>
+            <PopularSearchesProvider counts={footerInventory(inventoryCounts)}>
               {children}
               <GlobalWhatsAppEnquiry />
               <MobileTabBar />
